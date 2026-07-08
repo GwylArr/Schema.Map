@@ -1,0 +1,14 @@
+{
+    "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json", 
+    "AuthorDetails": {
+      "Name": "Gwyl",
+      "ImageUrl": "https://github.com/GwylRichards-CTI.png"
+    },
+    "Category": "",
+    "Description": "",
+    "LicenseTypes": [ "Free" ],
+    "IssueTrackerUrl": "https://github.com/GwylRichards-CTI/Schema.Map/issues",
+    "PackageType": "Package",
+    "Tags": [],
+    "Title": "Schema.Map"
+  }
