@@ -19,6 +19,7 @@ namespace Schema.Map.Composers
         {
             // Schema.Map services
             builder.Services.AddSingleton<IMappingStore, MappingStore>();
+            builder.Services.AddSingleton<IDoctypeDefaultStore, DoctypeDefaultStore>();
             builder.Services.AddScoped<ISchemaMapService, SchemaMapService>();
 
             // Tag helpers are picked up automatically from the assembly by ASP.NET Core

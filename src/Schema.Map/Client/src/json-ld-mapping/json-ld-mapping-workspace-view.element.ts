@@ -31,8 +31,6 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
   @state() private _mappings: JsonLdPropertyMapping[] = [];
   @state() private _propertyTypes: UmbPropertyTypeModel[] = [];
 
-  /** Set of schema property terms whose sub-type panel is expanded in the reference box. */
-  @state() private _expandedSubTypes = new Set<string>();
 
   // ── Setup ────────────────────────────────────────────────────────────────
 
@@ -141,7 +139,6 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
 
   #onTypeChange(e: CustomEvent<{ value: string }>) {
     this.#ctx?.setSchemaType(e.detail.value);
-    this._expandedSubTypes = new Set();
   }
 
   #onMappingChange(e: CustomEvent<{ mapping: JsonLdPropertyMapping }>) {
@@ -164,13 +161,6 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
   #onClearAll() {
     if (!confirm("Clear all JSON-LD mappings for this content item?")) return;
     this.#ctx?.clearMappings();
-  }
-
-  #toggleSubType(term: string) {
-    const next = new Set(this._expandedSubTypes);
-    if (next.has(term)) next.delete(term);
-    else next.add(term);
-    this._expandedSubTypes = next;
   }
 
   // ── Render ───────────────────────────────────────────────────────────────
@@ -235,8 +225,8 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
         <p class="description">
           Properties for <strong>${this._schemaType}</strong>.
           <span class="required-star">*</span> = required or strongly recommended by Google.
-          Click <uui-icon name="icon-add"></uui-icon> to add a mapping row pre-filled
-          with that key. Click <uui-icon name="icon-navigation-down"></uui-icon> to expand nested properties.
+          Click <uui-icon name="icon-add"></uui-icon> to add a mapping row pre-filled with that key.
+          Nested properties are shown with dot notation (e.g. <code>author.name</code>).
         </p>
         <div class="schema-props-grid">
           ${repeat(
@@ -253,7 +243,6 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     const fullTerm = parentTerm ? `${parentTerm}.${p.term}` : p.term;
     const alreadyMapped = this.#isMappedToTerm(fullTerm);
     const subProps = p.subType ? (SCHEMA_SUB_TYPES[p.subType] ?? []) : [];
-    const isExpanded = this._expandedSubTypes.has(fullTerm);
     const indentPx = depth * 20;
 
     return html`
@@ -286,27 +275,16 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
                   label="Add mapping for ${fullTerm}"
                   @click=${() => this.#onAddTerm(fullTerm)}
                 ><uui-icon name="icon-add"></uui-icon></uui-button>`}
-          ${subProps.length > 0
-            ? html`<uui-button
-                look="secondary"
-                compact
-                label="${isExpanded ? "Collapse" : "Expand"} ${p.subType} properties"
-                @click=${() => this.#toggleSubType(fullTerm)}
-              >
-                <uui-icon name="${isExpanded ? "icon-navigation-up" : "icon-navigation-down"}"></uui-icon>
-              </uui-button>`
-            : ""}
         </div>
       </div>
 
-      ${when(
-        isExpanded && subProps.length > 0,
-        () => html`${repeat(
-          subProps,
-          (sp) => `${fullTerm}.${sp.term}`,
-          (sp) => this.#renderSchemaPropRow(sp, depth + 1, fullTerm),
-        )}`,
-      )}
+      ${subProps.length > 0
+        ? html`${repeat(
+            subProps,
+            (sp) => `${fullTerm}.${sp.term}`,
+            (sp) => this.#renderSchemaPropRow(sp, depth + 1, fullTerm),
+          )}`
+        : ""}
     `;
   }
 

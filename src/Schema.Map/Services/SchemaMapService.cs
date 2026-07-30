@@ -18,16 +18,36 @@ namespace Schema.Map.Services;
 public sealed class SchemaMapService : ISchemaMapService
 {
     private readonly IMappingStore _store;
+    private readonly IDoctypeDefaultStore _doctypeDefaultStore;
 
-    public SchemaMapService(IMappingStore store)
+    public SchemaMapService(IMappingStore store, IDoctypeDefaultStore doctypeDefaultStore)
     {
         _store = store;
+        _doctypeDefaultStore = doctypeDefaultStore;
     }
 
     public async Task<SchemaBase?> ResolveAsync(IPublishedContent content, CancellationToken ct = default)
     {
         var data = await _store.GetAsync(content.Key.ToString(), ct);
-        if (data is null || !data.Enabled || string.IsNullOrWhiteSpace(data.SchemaType)) return null;
+
+        // If no document-level mapping exists, try to use doctype defaults as fallback
+        if (data is null)
+        {
+            var defaults = await _doctypeDefaultStore.GetAsync(content.ContentType.Alias, ct);
+            if (defaults is null || !defaults.Enabled || string.IsNullOrWhiteSpace(defaults.SchemaType)) return null;
+            // Convert the doctype default to document data for processing
+            data = new JsonLdMappingData
+            {
+                DocumentUnique = content.Key.ToString(),
+                SchemaType = defaults.SchemaType,
+                Enabled = defaults.Enabled,
+                Mappings = defaults.Mappings,
+            };
+        }
+        else if (!data.Enabled || string.IsNullOrWhiteSpace(data.SchemaType))
+        {
+            return null;
+        }
 
         // Build a flat lookup: jsonLdTerm → resolved string value
         var values = ResolveValues(content, data.Mappings);

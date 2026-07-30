@@ -1,16 +1,22 @@
 import { UmbContextToken } from "@umbraco-cms/backoffice/context-api";
 import type { JsonLdMappingWorkspaceViewContext } from "./json-ld-mapping.context.js";
+import type { JsonLdDoctypeDefaultContext } from "./json-ld-doctype-default.context.js";
 
 // ─── Extension aliases ───────────────────────────────────────────────────────
 
 export const JSON_LD_MAPPING_WORKSPACE_VIEW_ALIAS =
   "Schema.Map.WorkspaceView.JsonLdMapping";
 
-// ─── Context token ───────────────────────────────────────────────────────────
+// ─── Context tokens ───────────────────────────────────────────────────────────
 
 export const JSON_LD_MAPPING_CONTEXT =
   new UmbContextToken<JsonLdMappingWorkspaceViewContext>(
     "JsonLdMappingWorkspaceViewContext",
+  );
+
+export const JSON_LD_DOCTYPE_DEFAULT_CONTEXT =
+  new UmbContextToken<JsonLdDoctypeDefaultContext>(
+    "JsonLdDoctypeDefaultContext",
   );
 
 // ─── Data types ──────────────────────────────────────────────────────────────

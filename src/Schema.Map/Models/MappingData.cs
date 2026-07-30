@@ -39,3 +39,28 @@ public sealed class JsonLdMappingData
     /// <summary>Individual property → JSON-LD key mappings.</summary>
     public List<JsonLdPropertyMapping> Mappings { get; set; } = [];
 }
+
+/// <summary>
+/// Default JSON-LD mappings for a content type, applied to all documents of that
+/// type unless overridden at the document level.
+///
+/// Mirrors <see cref="JsonLdMappingData"/> but keyed by content type alias instead
+/// of document unique.
+/// </summary>
+public sealed class JsonLdDoctypeDefaultData
+{
+    /// <summary>Umbraco content type alias (e.g. "article").</summary>
+    public string ContentTypeAlias { get; set; } = string.Empty;
+
+    /// <summary>schema.org @type selected for this content type (e.g. "Article").</summary>
+    public string SchemaType { get; set; } = string.Empty;
+
+    /// <summary>
+    /// When false the JSON-LD block is suppressed for documents of this type,
+    /// even if mappings are configured. Defaults to false.
+    /// </summary>
+    public bool Enabled { get; set; } = false;
+
+    /// <summary>Individual property → JSON-LD key mappings.</summary>
+    public List<JsonLdPropertyMapping> Mappings { get; set; } = [];
+}

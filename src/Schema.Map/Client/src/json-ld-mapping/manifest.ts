@@ -42,7 +42,32 @@ const viewManifest: UmbExtensionManifest = {
   ],
 };
 
+const dashboardManifest: UmbExtensionManifest = {
+  type: "dashboard",
+  alias: "Schema.Map.Dashboard.JsonLdDefaults",
+  name: "JSON-LD Mapping Defaults",
+  js: () => import("./dashboard/json-ld-mapping-dashboard.element.js"),
+  meta: {
+    label: "JSON-LD Defaults",
+  },
+  conditions: [
+    {
+      alias: "Umb.Condition.SectionAlias",
+      match: "Umb.Section.Settings",
+    },
+  ],
+};
+
+const modalManifest: UmbExtensionManifest = {
+  type: "modal",
+  alias: "Schema.Map.Modal.DoctypeDefaults",
+  name: "Doctype Defaults Modal",
+  js: () => import("./components/doctype-defaults-modal.element.js"),
+};
+
 export const manifests: UmbExtensionManifest[] = [
   contextManifest,
   viewManifest,
+  dashboardManifest,
+  modalManifest,
 ];
