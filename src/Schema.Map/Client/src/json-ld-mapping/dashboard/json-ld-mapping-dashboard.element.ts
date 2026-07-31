@@ -13,7 +13,11 @@ import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type"
 import type { UmbModalManagerContext } from "@umbraco-cms/backoffice/modal";
 
 const API_BASE_DEFAULTS = "/umbraco/Schema.Map/api/v1/doctype-defaults";
-const API_BASE_CONTENT_TYPES = "/umbraco/management/api/v1/content-type";
+// `/document-type` is the detail/create endpoint and does not support listing.
+// The tree root endpoint is the same collection route used by the Umbraco
+// backoffice and does not require a search query.
+const API_BASE_CONTENT_TYPE_ROOT = "/umbraco/management/api/v1/tree/document-type/root";
+const API_BASE_CONTENT_TYPE_DETAILS = "/umbraco/management/api/v1/document-type";
 
 interface ContentTypeItem {
   id: string;
@@ -80,16 +84,43 @@ export class JsonLdMappingDashboardElement extends UmbLitElement {
   }
 
   async #fetchContentTypes(): Promise<any[]> {
-    const { data, response } = await umbHttpClient.get({
-      url: `${API_BASE_CONTENT_TYPES}?skip=0&take=1000` as any,
-      security: [{ type: "http", scheme: "bearer" }],
-    });
+    try {
+      const { data, response } = await umbHttpClient.get({
+        // Umbraco 17 validates `take` and rejects values above 100.
+        url: `${API_BASE_CONTENT_TYPE_ROOT}?skip=0&take=100` as any,
+        security: [{ type: "http", scheme: "bearer" }],
+      });
 
-    if (!response.ok) {
-      throw new Error(`Failed to fetch content types: ${response.statusText}`);
+      if (!response.ok) {
+        console.error(`Failed to fetch content types: ${response.status} ${response.statusText}`);
+        throw new Error(`Failed to fetch content types: ${response.statusText}`);
+      }
+
+      const items = (Array.isArray(data) ? data : (data as any)?.items || [])
+        .filter((item: any) => !item.isFolder);
+
+      // The item/search response intentionally omits the alias and properties.
+      // Load the detail model because both are needed by the mapping dashboard.
+      return await Promise.all(
+        items.map(async (item: any) => {
+          const { data: detail, response: detailResponse } = await umbHttpClient.get({
+            url: `${API_BASE_CONTENT_TYPE_DETAILS}/${item.id}` as any,
+            security: [{ type: "http", scheme: "bearer" }],
+          });
+
+          if (!detailResponse.ok) {
+            throw new Error(
+              `Failed to fetch content type details: ${detailResponse.statusText}`,
+            );
+          }
+
+          return detail;
+        }),
+      );
+    } catch (err) {
+      console.error("Content types fetch error:", err);
+      throw err;
     }
-
-    return (data as any)?.items || [];
   }
 
   async #fetchDefaults(): Promise<any[]> {
@@ -102,7 +133,11 @@ export class JsonLdMappingDashboardElement extends UmbLitElement {
       if (response.ok && Array.isArray(data)) {
         return data;
       }
-    } catch {
+      if (response.ok && (data as any)?.items) {
+        return (data as any).items;
+      }
+    } catch (err) {
+      console.warn("Defaults API fetch failed (non-fatal):", err);
       // If defaults API fails, just return empty array and continue
     }
     return [];
@@ -113,23 +148,33 @@ export class JsonLdMappingDashboardElement extends UmbLitElement {
   async #onConfigure(contentType: ContentTypeItem) {
     if (!this.#modalManager) return;
 
-    const { data: contentTypeData } = await umbHttpClient.get({
-      url: `${API_BASE_CONTENT_TYPES}/${contentType.id}` as any,
-      security: [{ type: "http", scheme: "bearer" }],
-    });
+    try {
+      const { data: contentTypeData, response } = await umbHttpClient.get({
+        url: `${API_BASE_CONTENT_TYPE_DETAILS}/${contentType.id}` as any,
+        security: [{ type: "http", scheme: "bearer" }],
+      });
 
-    // Open modal and wait for it to close
-    this.#modalManager.open(this, "doctype-defaults-modal", {
-      data: {
-        contentTypeAlias: contentType.alias,
-        contentType: contentTypeData,
-      },
-    });
+      if (!response.ok) {
+        console.error(`Failed to fetch content type details: ${response.statusText}`);
+        return;
+      }
 
-    // Refresh data after a short delay to let the modal close
-    // In a real app, we'd listen to the close event instead
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    await this.#loadData();
+      // Open modal and wait for it to close
+      this.#modalManager.open(this, "doctype-defaults-modal", {
+        data: {
+          contentTypeAlias: contentType.alias,
+          contentType: contentTypeData,
+        },
+      });
+
+      // Refresh data after a short delay to let the modal close
+      // In a real app, we'd listen to the close event instead
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await this.#loadData();
+    } catch (err) {
+      console.error("Error opening configuration modal:", err);
+      this._error = "Failed to open configuration modal";
+    }
   }
 
   // ── Render ───────────────────────────────────────────────────────────────

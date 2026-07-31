@@ -53,7 +53,7 @@ const dashboardManifest: UmbExtensionManifest = {
   conditions: [
     {
       alias: "Umb.Condition.SectionAlias",
-      match: "Umb.Section.Settings",
+      match: "Umb.Section.Content",
     },
   ],
 };
