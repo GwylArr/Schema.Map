@@ -48,7 +48,7 @@ public sealed class JsonLdTagHelper : TagHelper
 
         if (Content is null) return;
 
-        var schema = await _schemaMapService.ResolveAsync(Content);
+        var schema = await _schemaMapService.ResolveDocumentAsync(Content);
         if (schema is null) return;
 
         var json = JsonSerializer.Serialize<object>(schema, JsonOptions);

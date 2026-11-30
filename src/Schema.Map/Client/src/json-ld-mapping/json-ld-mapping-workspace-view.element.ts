@@ -9,6 +9,7 @@ import {
 } from "@umbraco-cms/backoffice/external/lit";
 import { UUITextStyles } from "@umbraco-cms/backoffice/external/uui";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
+import { umbHttpClient } from "@umbraco-cms/backoffice/http-client";
 import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type";
 import {
   JSON_LD_MAPPING_CONTEXT,
@@ -17,10 +18,14 @@ import {
   type JsonLdPropertyMapping,
   type SchemaProperty,
 } from "./types.js";
-import type { JsonLdMappingWorkspaceViewContext } from "./json-ld-mapping.context.js";
+import type { JsonLdDoctypeDefault, JsonLdMappingWorkspaceViewContext } from "./json-ld-mapping.context.js";
+import { buildExampleDocument } from "./json-ld-example.js";
+import { validateJsonLd } from "./json-ld-validate.js";
 
 import "./components/json-ld-type-picker.element.js";
+import "./components/json-ld-validation-status.element.js";
 import "./components/json-ld-mapping-row.element.js";
+import "./components/schema-mapping-grid.element.js";
 
 @customElement("json-ld-mapping-workspace-view")
 export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
@@ -30,7 +35,15 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
   @state() private _schemaType = "";
   @state() private _mappings: JsonLdPropertyMapping[] = [];
   @state() private _propertyTypes: UmbPropertyTypeModel[] = [];
-
+  @state() private _source: "default" | "override" | "none" = "none";
+  @state() private _default?: JsonLdDoctypeDefault;
+  @state() private _contentTypeName = "";
+  @state() private _resetError?: string;
+  @state() private _documentUnique?: string;
+  @state() private _sampleValues: Record<string, string> = {};
+  @state() private _sampleSource?: string;
+  #sampleTimer?: ReturnType<typeof setTimeout>;
+  #sampleRequest = 0;
 
   // ── Setup ────────────────────────────────────────────────────────────────
 
@@ -41,9 +54,46 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
       this.#ctx = ctx;
       this.observe(ctx.enabled,       (v) => { this._enabled      = v ?? false; });
       this.observe(ctx.schemaType,    (v) => { this._schemaType   = v ?? ""; });
-      this.observe(ctx.mappings,      (v) => { this._mappings     = v ?? []; });
+      this.observe(ctx.mappings,      (v) => { this._mappings     = v ?? []; this.#scheduleSampleFetch(); });
+      this.observe(ctx.documentUnique, (v) => { this._documentUnique = v; this.#scheduleSampleFetch(); });
+      this.observe(ctx.source,          (v) => { this._source          = (v as typeof this._source) ?? "none"; });
+      this.observe(ctx.defaultData,     (v) => { this._default         = v; });
+      this.observe(ctx.contentTypeName, (v) => { this._contentTypeName = v ?? ""; });
+      this.observe(ctx.resetError,      (v) => { this._resetError      = v; });
       this.observe(ctx.propertyTypes, (v) => { this._propertyTypes = v ?? []; });
     });
+  }
+
+  /** Debounced: reads real values for the mapped terms from this page (if published). */
+  #scheduleSampleFetch() {
+    clearTimeout(this.#sampleTimer);
+    this.#sampleTimer = setTimeout(() => this.#fetchSampleValues(), 300);
+  }
+
+  async #fetchSampleValues() {
+    const unique = this._documentUnique;
+    if (!unique) return;
+    const request = ++this.#sampleRequest;
+    try {
+      const { data, response } = await umbHttpClient.post({
+        url: `/umbraco/Schema.Map/api/v1/mappings/${unique}/sample-values` as any,
+        body: this._mappings.filter((m) => m.jsonLdTerm && m.propertyAlias),
+        security: [{ type: "http", scheme: "bearer" }],
+      });
+      if (request !== this.#sampleRequest) return; // a newer request superseded this one
+      const result = response.ok ? (data as any) : undefined;
+      this._sampleValues = result?.values ?? {};
+      this._sampleSource = result?.sourceName ?? undefined;
+    } catch {
+      if (request !== this.#sampleRequest) return;
+      this._sampleValues = {};
+      this._sampleSource = undefined;
+    }
+  }
+
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    clearTimeout(this.#sampleTimer);
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -72,65 +122,6 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     return term.split(".").length - 1;
   }
 
-  /** Schema properties for the selected top-level type, required first. */
-  get #schemaProperties(): SchemaProperty[] {
-    if (!this._schemaType) return [];
-    const props = SCHEMA_TYPE_PROPERTIES[this._schemaType] ?? [];
-    return [...props].sort((a, b) => {
-      if (a.required === b.required) return a.label.localeCompare(b.label);
-      return a.required ? -1 : 1;
-    });
-  }
-
-  /**
-   * Leaf terms for the selected type (used in each row's datalist).
-   * Container properties (those with a subType) are excluded — only their
-   * dot-path children (e.g. author.name) are mappable to a single property value.
-   */
-  get #typeTerms(): string[] {
-    const topProps = SCHEMA_TYPE_PROPERTIES[this._schemaType] ?? [];
-    const terms: string[] = [];
-    for (const p of topProps) {
-      if (p.subType) {
-        // Expand to dot-path children only, skip the container itself.
-        const subProps = SCHEMA_SUB_TYPES[p.subType] ?? [];
-        for (const sp of subProps) {
-          if (!sp.subType) terms.push(`${p.term}.${sp.term}`);
-        }
-      } else {
-        terms.push(p.term);
-      }
-    }
-    return terms;
-  }
-
-  #isMappedToTerm(term: string): boolean {
-    return this._mappings.some((m) => m.jsonLdTerm === term);
-  }
-
-  /**
-   * Returns true if `term` is a container property (has a subType) for the
-   * currently selected schema type. Container rows should not have a property
-   * dropdown — only their dot-path children are mappable.
-   */
-  #isContainerTerm(term: string): boolean {
-    const topProps = SCHEMA_TYPE_PROPERTIES[this._schemaType] ?? [];
-    // Check top-level containers (e.g. "author")
-    const topProp = topProps.find((p) => p.term === term);
-    if (topProp?.subType) return true;
-    // Check one level deep (e.g. "author.image" where image has subType ImageObject)
-    const parts = term.split(".");
-    if (parts.length === 2) {
-      const parent = topProps.find((p) => p.term === parts[0]);
-      if (parent?.subType) {
-        const subProps = SCHEMA_SUB_TYPES[parent.subType] ?? [];
-        const child = subProps.find((sp) => sp.term === parts[1]);
-        if (child?.subType) return true;
-      }
-    }
-    return false;
-  }
-
   // ── Event handlers ───────────────────────────────────────────────────────
 
   #onEnabledChange(e: Event) {
@@ -149,13 +140,9 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     this.#ctx?.removeMapping(e.detail.id);
   }
 
-  #onAddRow() {
-    this.#ctx?.addMapping();
-  }
-
-  /** Add a row pre-filled with a JSON-LD term from the schema properties panel. */
-  #onAddTerm(term: string) {
-    this.#ctx?.addMapping({ jsonLdTerm: term });
+  async #onReset() {
+    if (!confirm("Discard this page's own settings and use the content type default again?")) return;
+    await this.#ctx?.resetToDefault();
   }
 
   #onClearAll() {
@@ -169,14 +156,95 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     return html`
       <umb-body-layout>
         <div class="layout">
+          ${this.#renderInheritanceBox()}
           ${this.#renderEnabledBox()}
           ${when(this._enabled, () => html`
             ${this.#renderTypeBox()}
-            ${when(!!this._schemaType, () => this.#renderSchemaPropertiesBox())}
+            ${when(!!this._schemaType, () => this.#renderPreviewBox())}
             ${this.#renderMappingsBox()}
           `)}
         </div>
       </umb-body-layout>
+    `;
+  }
+
+  /** One-line summary of the content type default, e.g. "on, Organization" or "off". */
+  get #defaultSummary(): string {
+    const d = this._default;
+    if (!d) return "none set";
+    if (!d.enabled) return "off";
+    return `on, ${d.schemaType}`;
+  }
+
+  /** Tells the editor where this page's settings come from and offers a way back to the default. */
+  #renderInheritanceBox() {
+    const name = this._contentTypeName || "this content type";
+    const sectionLink = html`<a href="/umbraco/section/schema-map" target="_blank">Schema.Map section</a>`;
+
+    let icon = "icon-info";
+    let headline = "";
+    let detail: TemplateResult | string = "";
+
+    if (this._source === "default") {
+      icon = "icon-link";
+      headline = `Using the default for ${name}`;
+      detail = html`These settings come from the ${sectionLink} (<strong>${this.#defaultSummary}</strong>).
+        Change anything below to customise this page; it will then stop following the default.`;
+    } else if (this._source === "override") {
+      icon = "icon-edit";
+      headline = "Customised for this page";
+      detail = html`These settings are saved on this page and override the default for ${name}
+        (default: <strong>${this.#defaultSummary}</strong>, set in the ${sectionLink}).
+        Changes to the default won't affect this page unless you reset it.`;
+    } else {
+      headline = `No default set for ${name}`;
+      detail = html`Nothing is configured for this content type in the ${sectionLink}, so JSON-LD is off
+        unless you enable it here.`;
+    }
+
+    return html`
+      <uui-box>
+        <div class="inheritance">
+          <uui-icon name=${icon}></uui-icon>
+          <div class="inheritance-text">
+            <strong>${headline}</strong>
+            <span class="description">${detail}</span>
+            ${when(this._resetError, () => html`<span class="reset-error">${this._resetError}</span>`)}
+          </div>
+          ${when(this._source === "override", () => html`
+            <uui-button look="secondary" label="Reset to default" @click=${this.#onReset}>
+              Reset to default
+            </uui-button>
+          `)}
+        </div>
+      </uui-box>
+    `;
+  }
+
+  /** Preview of the JSON-LD this page will output, built from the current (possibly unsaved) settings. */
+  #renderPreviewBox() {
+    // Sitewide schemas (e.g. BreadcrumbList) always come from the content type default.
+    const example = buildExampleDocument(
+      this._schemaType,
+      this._mappings,
+      this._sampleValues,
+      this._default?.additionalSchemas ?? [],
+      !!this._sampleSource,
+    );
+    return html`
+      <uui-box headline="JSON-LD Preview">
+        <p class="description">
+          An example of the <strong>${this._schemaType}</strong> output for this page.
+          ${this._sampleSource
+            ? html`Mapped properties show the page's published content.`
+            : html`This page isn't published yet, so mapped properties show as <code>{{propertyAlias}}</code>.`}
+          Optional properties with no value are left out; a mandatory property with no value is flagged.
+        </p>
+        <json-ld-validation-status
+          .result=${validateJsonLd(this._schemaType, this._mappings, this._sampleValues, !!this._sampleSource, "this page")}
+        ></json-ld-validation-status>
+        <pre class="example-output"><code>${JSON.stringify(example, null, 2)}</code></pre>
+      </uui-box>
     `;
   }
 
@@ -219,109 +287,86 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     `;
   }
 
-  #renderSchemaPropertiesBox() {
-    return html`
-      <uui-box headline="${this._schemaType} Properties">
-        <p class="description">
-          Properties for <strong>${this._schemaType}</strong>.
-          <span class="required-star">*</span> = required or strongly recommended by Google.
-          Click <uui-icon name="icon-add"></uui-icon> to add a mapping row pre-filled with that key.
-          Nested properties are shown with dot notation (e.g. <code>author.name</code>).
-        </p>
-        <div class="schema-props-grid">
-          ${repeat(
-            this.#schemaProperties,
-            (p) => p.term,
-            (p) => this.#renderSchemaPropRow(p, 0, ""),
-          )}
-        </div>
-      </uui-box>
-    `;
+  /** First mapping row for a term, if any. */
+  #mappingFor(term: string): JsonLdPropertyMapping | undefined {
+    return this._mappings.find((m) => m.jsonLdTerm === term);
   }
 
-  #renderSchemaPropRow(p: SchemaProperty, depth: number, parentTerm: string): TemplateResult {
-    const fullTerm = parentTerm ? `${parentTerm}.${p.term}` : p.term;
-    const alreadyMapped = this.#isMappedToTerm(fullTerm);
-    const subProps = p.subType ? (SCHEMA_SUB_TYPES[p.subType] ?? []) : [];
-    const indentPx = depth * 20;
-
-    return html`
-      <div
-        class="schema-prop-row ${p.required ? "is-required" : ""} ${alreadyMapped ? "is-mapped" : ""}"
-        style="padding-left: calc(var(--uui-size-space-4) + ${indentPx}px)"
-      >
-        <div class="schema-prop-info">
-          ${depth > 0 ? html`<span class="depth-indicator" aria-hidden="true">↳</span>` : ""}
-          <span class="schema-prop-term">
-            ${p.required
-              ? html`<span class="required-star" title="Required / strongly recommended by Google">*</span>`
-              : ""}
-            ${fullTerm}
-          </span>
-          <span class="schema-prop-label">${p.label}</span>
-          <span class="schema-prop-desc">${p.description}</span>
-          ${p.subType
-            ? html`<span class="sub-type-badge">${p.subType}</span>`
-            : ""}
-        </div>
-        <div class="schema-prop-actions">
-          ${p.subType
-            ? ""
-            : alreadyMapped
-              ? html`<span class="mapped-badge"><uui-icon name="icon-check"></uui-icon> Mapped</span>`
-              : html`<uui-button
-                  look="secondary"
-                  compact
-                  label="Add mapping for ${fullTerm}"
-                  @click=${() => this.#onAddTerm(fullTerm)}
-                ><uui-icon name="icon-add"></uui-icon></uui-button>`}
-        </div>
-      </div>
-
-      ${subProps.length > 0
-        ? html`${repeat(
-            subProps,
-            (sp) => `${fullTerm}.${sp.term}`,
-            (sp) => this.#renderSchemaPropRow(sp, depth + 1, fullTerm),
-          )}`
-        : ""}
-    `;
+  /** Every term (top-level and nested) defined for the selected type. */
+  get #allTypeTerms(): Set<string> {
+    const terms = new Set<string>();
+    const walk = (props: SchemaProperty[], prefix: string) => {
+      for (const p of props) {
+        const term = prefix ? `${prefix}.${p.term}` : p.term;
+        terms.add(term);
+        if (p.subType) walk(SCHEMA_SUB_TYPES[p.subType] ?? [], term);
+      }
+    };
+    walk(SCHEMA_TYPE_PROPERTIES[this._schemaType] ?? [], "");
+    return terms;
   }
 
+  /** Set (or clear, when `alias` is empty) the property mapped to a schema term. */
+  #setTermAlias(term: string, alias: string) {
+    const existing = this.#mappingFor(term);
+    if (!alias) {
+      if (existing) this.#ctx?.removeMapping(existing.id);
+      return;
+    }
+    if (existing) this.#ctx?.upsertMapping({ ...existing, propertyAlias: alias });
+    else this.#ctx?.addMapping({ jsonLdTerm: term, propertyAlias: alias });
+  }
+
+  #onTermAliasChange(e: CustomEvent<{ term: string; alias: string }>) {
+    this.#setTermAlias(e.detail.term, e.detail.alias);
+  }
+
+  /** One list of the type's schema.org properties, each with the Umbraco property that supplies it. */
   #renderMappingsBox() {
-    const sorted = this.#sortedMappings;
-    const typeTerms = this.#typeTerms;
+    const typeTerms = this.#allTypeTerms;
+    // Rows saved with a term this type doesn't define — still editable/removable.
+    const otherMappings = this.#sortedMappings.filter((m) => m.jsonLdTerm && !typeTerms.has(m.jsonLdTerm));
 
     return html`
-      <uui-box headline="Property Mappings">
-        <p class="description">
-          Map each Umbraco property to a schema.org key (e.g.
-          <code>name</code>, <code>author.name</code>). Use dot notation for
-          nested properties. One property can be mapped to multiple keys.
-          Choose <em>Custom…</em> in the property dropdown to type a free-form value.
-        </p>
+      <uui-box headline="${this._schemaType ? `${this._schemaType} Properties` : "Property Mappings"}">
+        ${when(
+          !this._schemaType,
+          () => html`<p class="empty-state">Choose a schema type above to map its properties.</p>`,
+          () => html`
+            <p class="description">
+              Choose the Umbraco property that supplies each schema.org property.
+              <span class="required-star">*</span> = required or strongly recommended by Google.
+              Pick <em>Custom…</em> to type a free-form value or alias.
+            </p>
+            <schema-mapping-grid
+              .schemaType=${this._schemaType}
+              .mappings=${this._mappings}
+              .propertyTypes=${this._propertyTypes}
+              @term-alias-change=${this.#onTermAliasChange}
+            ></schema-mapping-grid>
+          `,
+        )}
 
         ${when(
-          sorted.length === 0,
-          () => html`<p class="empty-state">No mappings yet. Click <strong>Add mapping</strong> below to get started.</p>`,
+          otherMappings.length > 0,
           () => html`
+            <h4 class="other-heading">Other mappings</h4>
+            <p class="description">These keys aren't part of the selected schema type.</p>
             <uui-table class="mapping-table">
               <uui-table-head>
                 <uui-table-head-cell>JSON-LD Key</uui-table-head-cell>
                 <uui-table-head-cell>Property</uui-table-head-cell>
                 <uui-table-head-cell></uui-table-head-cell>
               </uui-table-head>
-
               ${repeat(
-                sorted,
+                otherMappings,
                 (m) => m.id,
                 (m) => html`
                   <json-ld-mapping-row
                     .mapping=${m}
                     .availablePropertyTypes=${this._propertyTypes}
-                    .schemaTerms=${typeTerms}
+                    .schemaTerms=${[...typeTerms]}
                     .depth=${this.#depthOf(m.jsonLdTerm)}
-                    .isContainer=${this.#isContainerTerm(m.jsonLdTerm)}
                     @mapping-change=${this.#onMappingChange}
                     @mapping-remove=${this.#onMappingRemove}
                   ></json-ld-mapping-row>
@@ -331,22 +376,17 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
           `,
         )}
 
-        <div class="row-actions">
-          <uui-button look="primary" color="positive" label="Add mapping" @click=${this.#onAddRow}>
-            <uui-icon name="icon-add"></uui-icon>
-            Add mapping
-          </uui-button>
-
-          ${when(
-            sorted.length > 0,
-            () => html`
+        ${when(
+          this._mappings.length > 0,
+          () => html`
+            <div class="row-actions">
               <uui-button look="secondary" color="danger" label="Clear all mappings" @click=${this.#onClearAll}>
                 <uui-icon name="icon-trash"></uui-icon>
                 Clear all
               </uui-button>
-            `,
-          )}
-        </div>
+            </div>
+          `,
+        )}
       </uui-box>
     `;
   }
@@ -357,6 +397,36 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     UUITextStyles,
     css`
       :host { display: block; }
+
+      .inheritance {
+        display: flex;
+        align-items: center;
+        gap: var(--uui-size-space-4);
+      }
+
+      .inheritance-text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--uui-size-space-1);
+        flex: 1;
+      }
+
+      .reset-error {
+        color: var(--uui-color-danger-standalone);
+      }
+
+      .example-output {
+        margin: 0;
+        padding: var(--uui-size-space-4);
+        background: var(--uui-color-surface-alt);
+        border: 1px solid var(--uui-color-border);
+        border-radius: var(--uui-border-radius);
+        overflow-x: auto;
+        font-family: var(--uui-font-monospace, monospace);
+        font-size: 0.85em;
+        line-height: 1.5;
+      }
+
 
       .layout {
         display: flex;
@@ -504,6 +574,8 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
       }
 
       /* ── Mapping table ── */
+
+      .other-heading { margin: var(--uui-size-space-5) 0 var(--uui-size-space-2); }
 
       .mapping-table {
         width: 100%;

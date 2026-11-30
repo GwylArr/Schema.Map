@@ -1,0 +1,252 @@
+import {
+  css,
+  customElement,
+  html,
+  property,
+  repeat,
+  state,
+  type TemplateResult,
+  when,
+} from "@umbraco-cms/backoffice/external/lit";
+import { UUITextStyles } from "@umbraco-cms/backoffice/external/uui";
+import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
+import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type";
+import {
+  builtInsFor,
+  isBuiltInAlias,
+  SCHEMA_TYPE_PROPERTIES,
+  SCHEMA_SUB_TYPES,
+  type JsonLdPropertyMapping,
+  type SchemaProperty,
+} from "../types.js";
+
+const CUSTOM_VALUE = "__custom__";
+
+/** A not-yet-saved property suggestion for a schema term. */
+export interface TermSuggestion {
+  propertyAlias: string;
+  /** 0–1 */
+  confidence: number;
+}
+
+/**
+ * Lists every property of a schema type (nested ones indented) with a property
+ * select on each row.
+ *
+ * Fires `term-alias-change` (detail: { term, alias }) when a row's property is
+ * changed; an empty alias means "clear the mapping". Rows with no saved mapping
+ * but an entry in `suggestions` are pre-filled with it and flagged as suggested.
+ */
+@customElement("schema-mapping-grid")
+export class SchemaMappingGridElement extends UmbLitElement {
+  @property({ attribute: false }) schemaType = "";
+  @property({ attribute: false }) mappings: JsonLdPropertyMapping[] = [];
+  @property({ attribute: false }) propertyTypes: UmbPropertyTypeModel[] = [];
+  @property({ attribute: false }) suggestions: Record<string, TermSuggestion> = {};
+
+  /** Terms whose select is in "Custom…" mode. */
+  @state() private _customTerms = new Set<string>();
+
+  #emit(term: string, alias: string) {
+    this.dispatchEvent(
+      new CustomEvent("term-alias-change", {
+        detail: { term, alias },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  #onSelectChange(term: string, e: Event) {
+    const val = (e.target as HTMLSelectElement).value;
+    if (val === CUSTOM_VALUE) {
+      this._customTerms = new Set(this._customTerms).add(term);
+      return;
+    }
+    const next = new Set(this._customTerms);
+    next.delete(term);
+    this._customTerms = next;
+    this.#emit(term, val);
+  }
+
+  override render() {
+    const topProps = SCHEMA_TYPE_PROPERTIES[this.schemaType] ?? [];
+    return html`
+      <div class="schema-props-grid">
+        ${repeat(topProps, (p) => p.term, (p) => this.#renderRow(p, 0, ""))}
+      </div>
+    `;
+  }
+
+  #renderRow(p: SchemaProperty, depth: number, parentTerm: string): TemplateResult {
+    const term = parentTerm ? `${parentTerm}.${p.term}` : p.term;
+    const subProps = p.subType ? (SCHEMA_SUB_TYPES[p.subType] ?? []) : [];
+    const saved = this.mappings.find((m) => m.jsonLdTerm === term)?.propertyAlias ?? "";
+    const suggestion = !saved ? this.suggestions[term] : undefined;
+    const alias = saved || suggestion?.propertyAlias || "";
+    const known = this.propertyTypes.some((pt) => pt.alias === alias) || isBuiltInAlias(alias);
+    const custom = this._customTerms.has(term) || (!!alias && !known);
+
+    const options = [
+      { name: "Not mapped", value: "", selected: !alias && !custom },
+      ...this.propertyTypes.map((pt) => ({
+        name: `${pt.name} (${pt.alias})`,
+        value: pt.alias,
+        selected: pt.alias === alias && !custom,
+      })),
+      ...builtInsFor(term).map((b) => ({
+        name: b.name,
+        value: b.alias,
+        selected: b.alias === alias && !custom,
+      })),
+      { name: "Custom…", value: CUSTOM_VALUE, selected: custom },
+    ];
+
+    return html`
+      <div
+        class="schema-prop-row ${p.required ? "is-required" : ""}"
+        style="padding-left: calc(var(--uui-size-space-4) + ${depth * 20}px)"
+      >
+        <div class="schema-prop-info">
+          ${depth > 0 ? html`<span class="depth-indicator" aria-hidden="true">↳</span>` : ""}
+          <span class="schema-prop-term">
+            ${p.required ? html`<span class="required-star" title="Required / strongly recommended by Google">*</span>` : ""}
+            ${term}
+          </span>
+          <span class="schema-prop-label">${p.label}</span>
+          <span class="schema-prop-desc">${p.description}</span>
+          ${p.subType ? html`<span class="sub-type-badge">${p.subType}</span>` : ""}
+        </div>
+        <div class="schema-prop-actions">
+          ${p.subType
+            ? html`<span class="container-label">Mapped via sub-properties</span>`
+            : html`
+                <uui-select
+                  class="prop-select"
+                  label="Property for ${term}"
+                  .options=${options}
+                  @change=${(e: Event) => this.#onSelectChange(term, e)}
+                ></uui-select>
+                ${when(
+                  !alias && /\.(width|height)$/.test(term) &&
+                    this.mappings.some((m) => m.jsonLdTerm === term.replace(/\.(width|height)$/, ".url") && m.propertyAlias),
+                  () => html`<span class="suggested-badge">Uses the image's size automatically</span>`,
+                )}
+                ${when(
+                  term === "url" && !alias,
+                  () => html`<span class="suggested-badge">Uses the page's URL automatically</span>`,
+                )}
+                ${when(
+                  suggestion,
+                  () => html`
+                    <span class="suggested-badge">
+                      Suggested · ${Math.round(suggestion!.confidence * 100)}% · not applied yet
+                    </span>
+                  `,
+                )}
+                ${when(
+                  custom,
+                  () => html`
+                    <uui-input
+                      class="prop-custom"
+                      .value=${known ? "" : alias}
+                      placeholder="Custom value…"
+                      label="Custom value for ${term}"
+                      @change=${(e: Event) => this.#emit(term, (e.target as HTMLInputElement).value.trim())}
+                    ></uui-input>
+                  `,
+                )}
+              `}
+        </div>
+      </div>
+
+      ${repeat(subProps, (sp) => `${term}.${sp.term}`, (sp) => this.#renderRow(sp, depth + 1, term))}
+    `;
+  }
+
+  static override styles = [
+    UUITextStyles,
+    css`
+      :host { display: block; }
+
+      .schema-props-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        border: 1px solid var(--uui-color-border);
+        border-radius: var(--uui-border-radius);
+        overflow: hidden;
+      }
+
+      .schema-prop-row {
+        display: flex;
+        align-items: center;
+        gap: var(--uui-size-space-3);
+        padding-top: var(--uui-size-space-3);
+        padding-bottom: var(--uui-size-space-3);
+        padding-right: var(--uui-size-space-4);
+        background: var(--uui-color-surface);
+        border-bottom: 1px solid var(--uui-color-border);
+      }
+
+      .schema-prop-row:last-child { border-bottom: none; }
+
+      .schema-prop-row.is-required {
+        background: color-mix(in srgb, var(--uui-color-surface) 92%, var(--uui-color-danger));
+      }
+
+      .schema-prop-info {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--uui-size-space-2) var(--uui-size-space-3);
+      }
+
+      .schema-prop-actions {
+        display: flex;
+        flex-direction: column;
+        gap: var(--uui-size-space-2);
+        width: 280px;
+        flex-shrink: 0;
+      }
+
+      .prop-select,
+      .prop-custom { width: 100%; }
+
+      .depth-indicator { color: var(--uui-color-text-alt); font-size: 0.9em; flex-shrink: 0; }
+
+      .schema-prop-term {
+        font-family: var(--uui-font-monospace, monospace);
+        font-size: 0.85em;
+        white-space: nowrap;
+      }
+
+      .schema-prop-label { font-size: 0.875em; font-weight: 600; white-space: nowrap; }
+      .schema-prop-desc { font-size: 0.8em; color: var(--uui-color-text-alt); }
+
+      .container-label { font-size: 0.8em; color: var(--uui-color-text-alt); font-style: italic; }
+
+      .suggested-badge { font-size: 0.75em; color: var(--uui-color-warning-standalone); }
+
+      .sub-type-badge {
+        font-size: 0.75em;
+        font-family: var(--uui-font-monospace, monospace);
+        color: var(--uui-color-interactive);
+        background: var(--uui-color-surface-alt);
+        border: 1px solid var(--uui-color-border);
+        border-radius: 3px;
+        padding: 1px 5px;
+        white-space: nowrap;
+      }
+
+      .required-star { color: var(--uui-color-danger); font-weight: 700; margin-right: 2px; }
+    `,
+  ];
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "schema-mapping-grid": SchemaMappingGridElement;
+  }
+}

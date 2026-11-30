@@ -1,0 +1,38 @@
+{
+  "contentTypeAlias": "contentPage",
+  "schemaType": "WebPage",
+  "enabled": true,
+  "additionalSchemas": [],
+  "mappings": [
+    {
+      "id": "6a9e64b1-a698-48f6-a760-41133265cd3b",
+      "propertyAlias": "metaImage",
+      "jsonLdTerm": "image.url"
+    },
+    {
+      "id": "1f3fa8d2-185c-4a0f-900e-1cb788b30085",
+      "propertyAlias": "@url",
+      "jsonLdTerm": "url"
+    },
+    {
+      "id": "c58e70ae-4911-47b9-bfa5-156060e0a901",
+      "propertyAlias": "pageTitle",
+      "jsonLdTerm": "name"
+    },
+    {
+      "id": "c773d18e-4ada-4d79-b5c8-2b184b010ded",
+      "propertyAlias": "seoMetaDescription",
+      "jsonLdTerm": "description"
+    },
+    {
+      "id": "8713a206-81b5-4558-9e37-aa4f2c17a720",
+      "propertyAlias": "@createDate",
+      "jsonLdTerm": "datePublished"
+    },
+    {
+      "id": "d89a38bb-cb7e-4203-816b-1164797f2169",
+      "propertyAlias": "@updateDate",
+      "jsonLdTerm": "dateModified"
+    }
+  ]
+}

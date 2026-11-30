@@ -63,6 +63,34 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
     }
 
     /// <summary>
+    /// Deletes a content item's own mapping so it falls back to its content type default.
+    /// </summary>
+    [HttpDelete(Constants.Routes.MappingsDelete)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteMapping(string documentUnique, CancellationToken ct)
+    {
+        await _mappingStore.DeleteAsync(documentUnique, ct);
+        return Ok();
+    }
+
+    /// <summary>
+    /// Resolves the posted mappings against this specific page so the preview can show
+    /// real content. Mappings are posted (not read from the store) so unsaved edits are
+    /// reflected. Returns empty values if the page isn't published.
+    /// </summary>
+    [HttpPost(Constants.Routes.MappingsSampleValues)]
+    [ProducesResponseType<SampleValuesResult>(StatusCodes.Status200OK)]
+    public IActionResult GetDocumentSampleValues(string documentUnique, [FromBody] List<JsonLdPropertyMapping> mappings)
+    {
+        if (!Guid.TryParse(documentUnique, out var guid)) return NotFound();
+
+        var content = _contentCache.GetById(guid);
+        return Ok(content is null
+            ? new SampleValuesResult(null, null, new())
+            : _schemaMapService.ResolveDocumentSampleValues(content, mappings ?? []));
+    }
+
+    /// <summary>
     /// Returns the resolved JSON-LD structured data object for a published content item.
     /// Useful for previewing the output without rendering a full page.
     /// Returns 404 if the content item does not exist, 204 if no mapping is configured.
@@ -79,7 +107,7 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         var content = _contentCache.GetById(guid);
         if (content is null) return NotFound();
 
-        var schema = await _schemaMapService.ResolveAsync(content, ct);
+        var schema = await _schemaMapService.ResolveDocumentAsync(content, ct);
         return schema is null ? NoContent() : Ok(schema);
     }
 
@@ -108,6 +136,16 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         var data = await _doctypeDefaultStore.GetAsync(contentTypeAlias, ct);
         return data is null ? NoContent() : Ok(data);
     }
+
+    /// <summary>
+    /// Resolves the posted mappings against the first published item of the content
+    /// type, so the example output can show real content. Mappings are posted (not
+    /// read from the store) so unsaved edits are reflected.
+    /// </summary>
+    [HttpPost(Constants.Routes.DoctypeSampleValues)]
+    [ProducesResponseType<SampleValuesResult>(StatusCodes.Status200OK)]
+    public IActionResult GetSampleValues(string contentTypeAlias, [FromBody] List<JsonLdPropertyMapping> mappings)
+        => Ok(_schemaMapService.ResolveSampleValues(contentTypeAlias, mappings ?? []));
 
     /// <summary>
     /// Creates or replaces the default mapping for a content type.

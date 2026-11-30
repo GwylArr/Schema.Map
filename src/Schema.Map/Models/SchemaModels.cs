@@ -5,14 +5,26 @@ namespace Schema.Map.Models;
 // ── Base ─────────────────────────────────────────────────────────────────────
 
 /// <summary>
+/// Wraps one or more schema items in a JSON-LD graph document.
+/// The @context lives here; individual items in @graph omit it.
+/// </summary>
+public sealed class JsonLdGraphDocument
+{
+    [JsonPropertyName("@context")]
+    public string Context { get; } = "https://schema.org";
+
+    [JsonPropertyName("@graph")]
+    // object, not SchemaBase: System.Text.Json only serialises the declared type's
+    // properties, which would drop everything on the concrete schema classes.
+    public IReadOnlyList<object> Graph { get; init; } = [];
+}
+
+/// <summary>
 /// Base class for all schema.org structured-data models.
-/// The @context and @type are automatically set by each concrete type.
+/// The @type is automatically set by each concrete type.
 /// </summary>
 public abstract class SchemaBase
 {
-    [JsonPropertyName("@context")]
-    public string Context => "https://schema.org";
-
     [JsonPropertyName("@type")]
     public string Type => GetSchemaType();
 
@@ -631,6 +643,57 @@ public sealed class PersonPageSchema : SchemaBase
     public PostalAddressSchema? Address { get; set; }
 }
 
+/// <summary>schema.org/ContactPage</summary>
+public sealed class ContactPageSchema : SchemaBase
+{
+    protected override string GetSchemaType() => "ContactPage";
+
+    [JsonPropertyName("breadcrumb")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Breadcrumb { get; set; }
+
+    [JsonPropertyName("dateModified")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DateModified { get; set; }
+
+    [JsonPropertyName("inLanguage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InLanguage { get; set; }
+}
+
+/// <summary>schema.org/SearchResultsPage</summary>
+public sealed class SearchResultsPageSchema : SchemaBase
+{
+    protected override string GetSchemaType() => "SearchResultsPage";
+
+    [JsonPropertyName("breadcrumb")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Breadcrumb { get; set; }
+}
+
+/// <summary>schema.org/HowTo</summary>
+public sealed class HowToSchema : SchemaBase
+{
+    protected override string GetSchemaType() => "HowTo";
+
+    [JsonPropertyName("totalTime")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TotalTime { get; set; }
+
+    [JsonPropertyName("estimatedCost")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EstimatedCost { get; set; }
+
+    /// <summary>
+    /// HowToStep[] per schema.org. Not yet populated by <see cref="Services.SchemaMapService"/> —
+    /// a single Umbraco property can't yet express a structured step list — but the field is
+    /// kept here so a future ordered/repeatable mapping UI can fill it in.
+    /// </summary>
+    [JsonPropertyName("step")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Step { get; set; }
+}
+
 /// <summary>schema.org/Organization (as top-level type)</summary>
 public sealed class OrganizationPageSchema : SchemaBase
 {
@@ -651,4 +714,30 @@ public sealed class OrganizationPageSchema : SchemaBase
     [JsonPropertyName("address")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PostalAddressSchema? Address { get; set; }
+}
+
+/// <summary>schema.org/BreadcrumbList</summary>
+public sealed class BreadcrumbListSchema : SchemaBase
+{
+    protected override string GetSchemaType() => "BreadcrumbList";
+
+    [JsonPropertyName("itemListElement")]
+    public List<ListItemSchema> ItemListElement { get; set; } = [];
+}
+
+/// <summary>schema.org/ListItem</summary>
+public sealed class ListItemSchema
+{
+    [JsonPropertyName("@type")]
+    public string Type => "ListItem";
+
+    [JsonPropertyName("position")]
+    public int Position { get; set; }
+
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    [JsonPropertyName("item")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Item { get; set; }
 }

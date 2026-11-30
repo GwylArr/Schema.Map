@@ -61,6 +61,12 @@ public sealed class JsonLdDoctypeDefaultData
     /// </summary>
     public bool Enabled { get; set; } = false;
 
+    /// <summary>
+    /// Sitewide schemas to include alongside the primary schema on documents of this
+    /// type. Currently only "BreadcrumbList", which is built from the page's ancestors.
+    /// </summary>
+    public List<string> AdditionalSchemas { get; set; } = [];
+
     /// <summary>Individual property → JSON-LD key mappings.</summary>
     public List<JsonLdPropertyMapping> Mappings { get; set; } = [];
 }

@@ -1,0 +1,12 @@
+{
+  "contentTypeAlias": "home",
+  "schemaType": "Organization",
+  "enabled": true,
+  "mappings": [
+    {
+      "id": "31d4d1f8-ad24-4257-b8ba-74e6e08d9cb3",
+      "propertyAlias": "",
+      "jsonLdTerm": ""
+    }
+  ]
+}

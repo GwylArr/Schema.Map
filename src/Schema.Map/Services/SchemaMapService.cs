@@ -1,5 +1,9 @@
 using Schema.Map.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
+using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Core.Services.Navigation;
 using Umbraco.Extensions;
 
 namespace Schema.Map.Services;
@@ -19,9 +23,20 @@ public sealed class SchemaMapService : ISchemaMapService
 {
     private readonly IMappingStore _store;
     private readonly IDoctypeDefaultStore _doctypeDefaultStore;
+    private readonly IPublishedContentCache _contentCache;
+    private readonly IDocumentNavigationQueryService _navigation;
+    private readonly IPublishedContentStatusFilteringService _statusFilter;
 
-    public SchemaMapService(IMappingStore store, IDoctypeDefaultStore doctypeDefaultStore)
+    public SchemaMapService(
+        IMappingStore store,
+        IDoctypeDefaultStore doctypeDefaultStore,
+        IPublishedContentCache contentCache,
+        IDocumentNavigationQueryService navigation,
+        IPublishedContentStatusFilteringService statusFilter)
     {
+        _contentCache = contentCache;
+        _navigation = navigation;
+        _statusFilter = statusFilter;
         _store = store;
         _doctypeDefaultStore = doctypeDefaultStore;
     }
@@ -68,8 +83,67 @@ public sealed class SchemaMapService : ISchemaMapService
             "VideoObject"    => BuildVideoObject(values),
             "Person"         => BuildPerson(values),
             "Organization"   => BuildOrganization(values),
+            "ContactPage"       => BuildContactPage(values),
+            "SearchResultsPage" => BuildSearchResultsPage(values),
+            "HowTo"             => BuildHowTo(values),
             _                => null,
         };
+    }
+
+    public async Task<JsonLdGraphDocument?> ResolveDocumentAsync(IPublishedContent content, CancellationToken ct = default)
+    {
+        var primary = await ResolveAsync(content, ct);
+        if (primary is null) return null;
+
+        var graph = new List<object> { primary };
+
+        var defaults = await _doctypeDefaultStore.GetAsync(content.ContentType.Alias, ct);
+        // Only BreadcrumbList is supported as a sitewide schema; unknown entries are ignored.
+        if (defaults?.AdditionalSchemas.Contains("BreadcrumbList") == true)
+            graph.Add(BuildBreadcrumbList(content));
+
+        return new JsonLdGraphDocument { Graph = graph };
+    }
+
+    /// <summary>Home → … → current page, built from the item's ancestors.</summary>
+    private BreadcrumbListSchema BuildBreadcrumbList(IPublishedContent content)
+    {
+        var trail = content.Ancestors(_navigation, _statusFilter).Reverse().Append(content).ToList();
+        var list = new BreadcrumbListSchema();
+        for (var i = 0; i < trail.Count; i++)
+        {
+            var isLast = i == trail.Count - 1;
+            list.ItemListElement.Add(new ListItemSchema
+            {
+                Position = i + 1,
+                Name     = trail[i].Name,
+                // schema.org lets the final crumb omit its URL.
+                Item     = isLast ? null : trail[i].Url(mode: UrlMode.Absolute),
+            });
+        }
+        return list;
+    }
+
+    /// <summary>First published item of a content type in tree order (depth-first from the roots).</summary>
+    private IPublishedContent? FindFirstPublished(string contentTypeAlias)
+    {
+        _navigation.TryGetRootKeys(out var rootKeys);
+        return rootKeys
+            .Select(k => _contentCache.GetById(k))
+            .OfType<IPublishedContent>()
+            .SelectMany(root => new[] { root }.Concat(root.Descendants(_navigation, _statusFilter)))
+            .FirstOrDefault(c => string.Equals(c.ContentType.Alias, contentTypeAlias, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public SampleValuesResult ResolveDocumentSampleValues(IPublishedContent content, IEnumerable<JsonLdPropertyMapping> mappings)
+        => new(content.Name, content.Key.ToString(), ResolveValues(content, mappings));
+
+    public SampleValuesResult ResolveSampleValues(string contentTypeAlias, IEnumerable<JsonLdPropertyMapping> mappings)
+    {
+        var sample = FindFirstPublished(contentTypeAlias);
+        if (sample is null) return new SampleValuesResult(null, null, new());
+
+        return new SampleValuesResult(sample.Name, sample.Key.ToString(), ResolveValues(sample, mappings));
     }
 
     // ── Value resolution ─────────────────────────────────────────────────────
@@ -78,19 +152,58 @@ public sealed class SchemaMapService : ISchemaMapService
     /// Returns a dictionary of jsonLdTerm → string value by reading each
     /// mapped property alias from the content item.
     /// </summary>
+    // Reserved property aliases for values that come from the node rather than a property.
+    // Keep in sync with BUILT_IN_PROPERTIES in the client's types.ts.
+    private const string BuiltInUrl        = "@url";
+    private const string BuiltInCreateDate = "@createDate";
+    private const string BuiltInUpdateDate = "@updateDate";
+    // Size of the media item picked for the sibling "<prefix>.url" term.
+    private const string BuiltInMediaWidth  = "@mediaWidth";
+    private const string BuiltInMediaHeight = "@mediaHeight";
+
+    /// <summary>The page's absolute URL, or null when it has no routable URL.</summary>
+    private static string? PageUrl(IPublishedContent content)
+    {
+        var url = content.Url(mode: UrlMode.Absolute);
+        return string.IsNullOrWhiteSpace(url) || url == "#" ? null : url;
+    }
+
     private static Dictionary<string, string> ResolveValues(
         IPublishedContent content,
         IEnumerable<JsonLdPropertyMapping> mappings)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // Media items behind "<prefix>.url" terms, e.g. "image" → the picked image node.
+        var media = new Dictionary<string, IPublishedContent>(StringComparer.OrdinalIgnoreCase);
+        var imageSizes = new List<JsonLdPropertyMapping>();
 
         foreach (var m in mappings)
         {
             if (string.IsNullOrWhiteSpace(m.JsonLdTerm) || string.IsNullOrWhiteSpace(m.PropertyAlias))
                 continue;
 
-            var raw = content.Value(m.PropertyAlias);
+            // Image size is read from the media item after the loop, once we know which one was picked.
+            if (m.PropertyAlias is BuiltInMediaWidth or BuiltInMediaHeight)
+            {
+                imageSizes.Add(m);
+                continue;
+            }
+
+            // Built-in sources (prefixed "@") come from the node itself, not a property.
+            var raw = m.PropertyAlias switch
+            {
+                BuiltInUrl        => PageUrl(content),
+                BuiltInCreateDate => content.CreateDate,
+                BuiltInUpdateDate => content.UpdateDate,
+                _                 => content.Value(m.PropertyAlias),
+            };
             if (raw is null) continue;
+
+            if (m.JsonLdTerm.EndsWith(".url", StringComparison.OrdinalIgnoreCase)
+                && (raw as IPublishedContent ?? (raw as IEnumerable<IPublishedContent>)?.FirstOrDefault()) is { } picked)
+            {
+                media[m.JsonLdTerm[..^".url".Length]] = picked;
+            }
 
             var str = raw switch
             {
@@ -103,9 +216,37 @@ public sealed class SchemaMapService : ISchemaMapService
                 _                                       => raw.ToString() ?? string.Empty,
             };
 
-            if (!string.IsNullOrEmpty(str))
+            // Empty or whitespace-only values are left out so they never render.
+            if (!string.IsNullOrWhiteSpace(str))
                 result[m.JsonLdTerm] = str;
         }
+
+        // Explicit "image width/height" choices from the dropdown.
+        foreach (var m in imageSizes)
+        {
+            var dot = m.JsonLdTerm.LastIndexOf('.');
+            if (dot < 0 || !media.TryGetValue(m.JsonLdTerm[..dot], out var item)) continue;
+            var mediaAlias = m.PropertyAlias == BuiltInMediaWidth ? "umbracoWidth" : "umbracoHeight";
+            var size = item.Value(mediaAlias)?.ToString();
+            if (!string.IsNullOrWhiteSpace(size)) result[m.JsonLdTerm] = size;
+        }
+
+        // Image dimensions come from the media item itself (Umbraco stores them as
+        // umbracoWidth / umbracoHeight) unless width/height were mapped explicitly.
+        foreach (var (prefix, item) in media)
+        {
+            foreach (var (term, mediaAlias) in new[] { ("width", "umbracoWidth"), ("height", "umbracoHeight") })
+            {
+                var key = $"{prefix}.{term}";
+                if (result.ContainsKey(key)) continue;
+                var dimension = item.Value(mediaAlias)?.ToString();
+                if (!string.IsNullOrEmpty(dimension)) result[key] = dimension;
+            }
+        }
+
+        // The page's own URL is filled in automatically unless "url" was mapped to something.
+        if (!result.ContainsKey("url") && PageUrl(content) is { } url)
+            result["url"] = url;
 
         return result;
     }
@@ -144,7 +285,12 @@ public sealed class SchemaMapService : ISchemaMapService
     {
         var url = V(v, $"{prefix}.url") ?? V(v, prefix);
         if (url is null) return null;
-        return new ImageObjectSchema { Url = url };
+        return new ImageObjectSchema
+        {
+            Url    = url,
+            Width  = int.TryParse(V(v, $"{prefix}.width"), out var w) ? w : null,
+            Height = int.TryParse(V(v, $"{prefix}.height"), out var h) ? h : null,
+        };
     }
 
     private static PostalAddressSchema? BuildAddressSub(Dictionary<string, string> v, string prefix)
@@ -376,5 +522,32 @@ public sealed class SchemaMapService : ISchemaMapService
         Image       = BuildImageSub(v, "image"),
         Logo        = BuildImageSub(v, "logo"),
         Address     = BuildAddressSub(v, "address"),
+    };
+
+    private static ContactPageSchema BuildContactPage(Dictionary<string, string> v) => new()
+    {
+        Name         = V(v, "name"),
+        Url          = V(v, "url"),
+        Description  = V(v, "description"),
+        Breadcrumb   = V(v, "breadcrumb"),
+        DateModified = V(v, "dateModified"),
+        InLanguage   = V(v, "inLanguage"),
+    };
+
+    private static SearchResultsPageSchema BuildSearchResultsPage(Dictionary<string, string> v) => new()
+    {
+        Name        = V(v, "name"),
+        Url         = V(v, "url"),
+        Description = V(v, "description"),
+        Breadcrumb  = V(v, "breadcrumb"),
+    };
+
+    private static HowToSchema BuildHowTo(Dictionary<string, string> v) => new()
+    {
+        Name          = V(v, "name"),
+        Description   = V(v, "description"),
+        Image         = BuildImageSub(v, "image"),
+        TotalTime     = V(v, "totalTime"),
+        EstimatedCost = V(v, "estimatedCost"),
     };
 }

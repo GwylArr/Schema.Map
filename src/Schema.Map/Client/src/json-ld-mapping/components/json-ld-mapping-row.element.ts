@@ -8,7 +8,7 @@ import {
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type";
-import { SCHEMA_TERMS, type JsonLdPropertyMapping } from "../types.js";
+import { builtInsFor, SCHEMA_TERMS, isBuiltInAlias, type JsonLdPropertyMapping } from "../types.js";
 
 const CUSTOM_VALUE = "__custom__";
 
@@ -60,7 +60,7 @@ export class JsonLdMappingRowElement extends UmbLitElement {
   override firstUpdated() {
     const alias = this.mapping?.propertyAlias;
     if (alias && this.availablePropertyTypes.length > 0) {
-      const found = this.availablePropertyTypes.find((p) => p.alias === alias);
+      const found = this.availablePropertyTypes.find((p) => p.alias === alias) || isBuiltInAlias(alias);
       if (!found) {
         this._customMode = true;
         this._customDraft = alias;
@@ -136,6 +136,11 @@ export class JsonLdMappingRowElement extends UmbLitElement {
         name: `${p.name} (${p.alias})`,
         value: p.alias,
         selected: p.alias === alias && !this._customMode,
+      })),
+      ...builtInsFor(this.mapping.jsonLdTerm).map((b) => ({
+        name: b.name,
+        value: b.alias,
+        selected: b.alias === alias && !this._customMode,
       })),
       { name: "Custom…", value: CUSTOM_VALUE, selected: this._customMode },
     ];

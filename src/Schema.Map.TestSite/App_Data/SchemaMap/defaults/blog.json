@@ -1,0 +1,12 @@
+{
+  "contentTypeAlias": "blog",
+  "schemaType": "Article",
+  "enabled": true,
+  "mappings": [
+    {
+      "id": "b69aabcb-ff35-4a8d-81cf-0bbd8a93ef45",
+      "propertyAlias": "",
+      "jsonLdTerm": ""
+    }
+  ]
+}

@@ -4,6 +4,8 @@ import type { JsonLdDoctypeDefaultContext } from "./json-ld-doctype-default.cont
 
 // ─── Extension aliases ───────────────────────────────────────────────────────
 
+export const SCHEMA_MAP_SECTION_ALIAS = "Schema.Map.Section";
+
 export const JSON_LD_MAPPING_WORKSPACE_VIEW_ALIAS =
   "Schema.Map.WorkspaceView.JsonLdMapping";
 
@@ -83,25 +85,24 @@ export interface SchemaProperty {
 
 // ─── Available schema.org types ──────────────────────────────────────────────
 
+// Only page-level types are offered here — schema types that describe a
+// component embedded within a page (BreadcrumbList, ItemList, Review,
+// SiteNavigationElement, VideoObject, etc.) belong to the separate
+// component-level schema mapping work, not a content type's page default.
 export const SCHEMA_TYPES: SchemaTypeOption[] = [
   { label: "Article", value: "Article" },
   { label: "BlogPosting", value: "BlogPosting" },
-  { label: "BreadcrumbList", value: "BreadcrumbList" },
   { label: "ContactPage", value: "ContactPage" },
   { label: "Event", value: "Event" },
   { label: "FAQPage", value: "FAQPage" },
   { label: "HowTo", value: "HowTo" },
-  { label: "ItemList", value: "ItemList" },
   { label: "LocalBusiness", value: "LocalBusiness" },
   { label: "NewsArticle", value: "NewsArticle" },
   { label: "Organization", value: "Organization" },
   { label: "Person", value: "Person" },
   { label: "Product", value: "Product" },
   { label: "Recipe", value: "Recipe" },
-  { label: "Review", value: "Review" },
   { label: "SearchResultsPage", value: "SearchResultsPage" },
-  { label: "SiteNavigationElement", value: "SiteNavigationElement" },
-  { label: "VideoObject", value: "VideoObject" },
   { label: "WebPage", value: "WebPage" },
   { label: "WebSite", value: "WebSite" },
 ];
@@ -392,3 +393,35 @@ export const SCHEMA_TERMS: string[] = [
     ...Object.values(SCHEMA_SUB_TYPES).flat().map((p) => p.term),
   ]),
 ].sort();
+
+/** Sitewide schemas that can be added alongside a content type's primary schema. */
+export const SITEWIDE_SCHEMAS: { type: string; label: string; description: string }[] = [
+  { type: "BreadcrumbList", label: "BreadcrumbList", description: "Breadcrumb trail built automatically from the page's ancestors" },
+];
+
+/** True when an API response carried a record (a 204 No Content is parsed as `{}`). */
+export function hasBody(response: Response, data: unknown): boolean {
+  return response.status !== 204 && !!data && typeof data === "object" && Object.keys(data).length > 0;
+}
+
+/**
+ * Values that come from the Umbraco node itself rather than a property on the
+ * document type. They're offered in the property dropdowns, and used as
+ * suggestions for `datePublished` / `dateModified` when the document type has
+ * no field of its own. The `@` prefix can't clash with a real property alias.
+ * Keep in sync with the built-in aliases in SchemaMapService.cs.
+ */
+export const BUILT_IN_PROPERTIES: { alias: string; name: string; /** Only offered for terms matching this. */ appliesTo?: RegExp }[] = [
+  { alias: "@url",         name: "Page URL (url)" },
+  { alias: "@createDate",  name: "Created date (createDate)" },
+  { alias: "@updateDate",  name: "Updated date (updateDate)" },
+  // Size of the media item picked for the sibling "<prefix>.url" row.
+  { alias: "@mediaWidth",  name: "Image width (umbracoWidth)",  appliesTo: /\.width$/ },
+  { alias: "@mediaHeight", name: "Image height (umbracoHeight)", appliesTo: /\.height$/ },
+];
+
+/** The built-in options to offer in the dropdown for a given schema term. */
+export const builtInsFor = (term: string) =>
+  BUILT_IN_PROPERTIES.filter((p) => !p.appliesTo || p.appliesTo.test(term));
+
+export const isBuiltInAlias = (alias: string) => BUILT_IN_PROPERTIES.some((p) => p.alias === alias);
