@@ -3,6 +3,8 @@
   "schemaType": "WebPage",
   "enabled": true,
   "additionalSchemas": [],
+  "autoMappingMode": "suggested",
+  "autoMappingSuppressions": [],
   "mappings": [
     {
       "id": "6a9e64b1-a698-48f6-a760-41133265cd3b",
@@ -33,6 +35,16 @@
       "id": "d89a38bb-cb7e-4203-816b-1164797f2169",
       "propertyAlias": "@updateDate",
       "jsonLdTerm": "dateModified"
+    },
+    {
+      "id": "040242ef-a8f4-455f-8ecd-6d90123ee9b2",
+      "propertyAlias": "@mediaWidth",
+      "jsonLdTerm": "image.width"
+    },
+    {
+      "id": "50e7f977-95e4-489d-9386-e381c8bc5857",
+      "propertyAlias": "@mediaHeight",
+      "jsonLdTerm": "image.height"
     }
   ]
 }

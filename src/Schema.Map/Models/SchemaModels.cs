@@ -15,29 +15,36 @@ public sealed class JsonLdGraphDocument
 
 public abstract class SchemaBase
 {
+    // Negative orders put these before the derived type's own properties, which System.Text.Json would otherwise write first.
     [JsonPropertyName("@type")]
+    [JsonPropertyOrder(-100)]
     public string Type => GetSchemaType();
 
     protected abstract string GetSchemaType();
 
     /// <summary>Node id (<c>{page URL}#{type}</c>) so other schemas can reference it via <c>{ "@id": … }</c>.</summary>
     [JsonPropertyName("@id")]
+    [JsonPropertyOrder(-90)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Id { get; set; }
 
     [JsonPropertyName("url")]
+    [JsonPropertyOrder(-80)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Url { get; set; }
 
     [JsonPropertyName("name")]
+    [JsonPropertyOrder(-70)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Name { get; set; }
 
     [JsonPropertyName("description")]
+    [JsonPropertyOrder(-60)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Description { get; set; }
 
     [JsonPropertyName("image")]
+    [JsonPropertyOrder(-50)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ImageObjectSchema? Image { get; set; }
 }
