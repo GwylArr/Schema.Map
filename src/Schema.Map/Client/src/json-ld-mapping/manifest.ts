@@ -1,19 +1,6 @@
 import { JSON_LD_MAPPING_WORKSPACE_VIEW_ALIAS, SCHEMA_MAP_SECTION_ALIAS } from "./types.js";
 
-/**
- * Manifest for the JSON-LD Mapping workspace view.
- *
- * We attach a `workspaceView` to the built-in Umbraco document workspace
- * (`Umb.Workspace.Document`) so it appears on every content item as an
- * extra tab alongside "Content", "Info", etc.
- *
- * We also register a `workspaceContext` that provides the
- * `JsonLdMappingWorkspaceViewContext` to the view and any child elements.
- *
- * A dedicated `section` is registered for Schema.Map so that doctype default
- * management lives at the top level of the backoffice rather than inside the
- * Content section.
- */
+/** Workspace view (an extra tab on Umb.Workspace.Document) plus the workspaceContext providing JsonLdMappingWorkspaceViewContext, and a dedicated Schema.Map section for doctype defaults. */
 const contextManifest: UmbExtensionManifest = {
   type: "workspaceContext",
   alias: "Schema.Map.WorkspaceContext.JsonLdMapping",
@@ -74,12 +61,7 @@ const dashboardManifest: UmbExtensionManifest = {
   ],
 };
 
-/**
- * Content-type menu shown in the Schema.Map section's sidebar (the same
- * `umb-section-sidebar` / `umb-section-main` chrome Content and Settings
- * use). Selection is shared with `dashboardManifest` above via the
- * `jsonLdDashboardSelection` store rather than URL routing.
- */
+/** Content-type menu in the Schema.Map section sidebar; selection is shared with `dashboardManifest` via `jsonLdDashboardSelection`, not URL routing. */
 const sidebarAppManifest: UmbExtensionManifest = {
   type: "sectionSidebarApp",
   alias: "Schema.Map.SectionSidebarApp.ContentTypes",

@@ -8,13 +8,7 @@ import {
 
 import "../components/doctype-defaults-panel.element.js";
 
-/**
- * JSON-LD Mapping Defaults dashboard — the main view shown in the
- * Schema.Map section. The content-type tree itself lives in the section
- * sidebar (`json-ld-content-type-sidebar`, a `sectionSidebarApp`); this
- * view just renders the mapping panel for whatever is selected there,
- * via the shared `jsonLdDashboardSelection` store.
- */
+/** Main view of the Schema.Map section: renders the mapping panel for the content type selected in the sidebar. */
 @customElement("json-ld-mapping-dashboard")
 export class JsonLdMappingDashboardElement extends UmbLitElement {
   @state() private _contentTypes: ContentTypeItem[] = [];
@@ -32,11 +26,8 @@ export class JsonLdMappingDashboardElement extends UmbLitElement {
     return this._contentTypes.find((ct) => ct.alias === this._selectedAlias);
   }
 
-  // ── Render ───────────────────────────────────────────────────────────────
-
   override render() {
-    // With a content type selected, the panel supplies its own body layout so
-    // it can pin a Save footer. Everything else uses the dashboard's layout.
+    // The panel supplies its own body layout (to pin a Save footer) when a content type is selected.
     if (this._loadingState === "idle" && this._selected) {
       return html`
         <doctype-defaults-panel
@@ -70,8 +61,6 @@ export class JsonLdMappingDashboardElement extends UmbLitElement {
       </umb-body-layout>
     `;
   }
-
-  // ── Styles ───────────────────────────────────────────────────────────────
 
   static override styles = css`
     :host {

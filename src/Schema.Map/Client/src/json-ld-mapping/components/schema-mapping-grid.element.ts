@@ -10,6 +10,7 @@ import {
 } from "@umbraco-cms/backoffice/external/lit";
 import { UUITextStyles } from "@umbraco-cms/backoffice/external/uui";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
+import { umbHttpClient } from "@umbraco-cms/backoffice/http-client";
 import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type";
 import {
   builtInsFor,
@@ -22,20 +23,43 @@ import {
 
 const CUSTOM_VALUE = "__custom__";
 
-/** A not-yet-saved property suggestion for a schema term. */
+/** Mapping source prefix for "link to another page's schema". Keep in sync with SchemaMapService.cs. */
+export const REF_PREFIX = "@ref:";
+
+/** Sub-types that can be satisfied by linking to another page's schema, and which schema types qualify. */
+const REFERENCEABLE: Record<string, string> = {
+  Organization: "Organization,LocalBusiness",
+  Person: "Person",
+};
+
+interface ReferenceCandidate { key: string; name: string; schemaType: string; url?: string }
+const candidateCache = new Map<string, Promise<ReferenceCandidate[]>>();
+
+function loadCandidates(types: string): Promise<ReferenceCandidate[]> {
+  let p = candidateCache.get(types);
+  if (!p) {
+    p = umbHttpClient
+      .get({
+        url: `/umbraco/Schema.Map/api/v1/references?types=${encodeURIComponent(types)}` as any,
+        security: [{ type: "http", scheme: "bearer" }],
+      })
+      .then(({ data, response }) => (response.ok && Array.isArray(data) ? (data as ReferenceCandidate[]) : []))
+      .catch(() => []);
+    candidateCache.set(types, p);
+    // Don't hold on to results for long: pages and their schemas change.
+    setTimeout(() => candidateCache.delete(types), 30_000);
+  }
+  return p;
+}
+
 export interface TermSuggestion {
   propertyAlias: string;
-  /** 0–1 */
   confidence: number;
 }
 
 /**
- * Lists every property of a schema type (nested ones indented) with a property
- * select on each row.
- *
- * Fires `term-alias-change` (detail: { term, alias }) when a row's property is
- * changed; an empty alias means "clear the mapping". Rows with no saved mapping
- * but an entry in `suggestions` are pre-filled with it and flagged as suggested.
+ * Lists every property of a schema type (nested ones indented) with a property select per row.
+ * Fires `term-alias-change` (detail: { term, alias }); an empty alias clears the mapping. Rows with only a suggestion are pre-filled and flagged.
  */
 @customElement("schema-mapping-grid")
 export class SchemaMappingGridElement extends UmbLitElement {
@@ -43,6 +67,18 @@ export class SchemaMappingGridElement extends UmbLitElement {
   @property({ attribute: false }) mappings: JsonLdPropertyMapping[] = [];
   @property({ attribute: false }) propertyTypes: UmbPropertyTypeModel[] = [];
   @property({ attribute: false }) suggestions: Record<string, TermSuggestion> = {};
+
+  /** Pages that can be linked to, by sub-type (e.g. Organization). */
+  @state() private _candidates: Record<string, ReferenceCandidate[]> = {};
+
+  override connectedCallback() {
+    super.connectedCallback();
+    for (const [subType, types] of Object.entries(REFERENCEABLE)) {
+      loadCandidates(types).then((list) => {
+        this._candidates = { ...this._candidates, [subType]: list };
+      });
+    }
+  }
 
   /** Terms whose select is in "Custom…" mode. */
   @state() private _customTerms = new Set<string>();
@@ -78,12 +114,42 @@ export class SchemaMappingGridElement extends UmbLitElement {
     `;
   }
 
+  /** A container is mapped via its sub-properties, or (Organization/Person) by linking to another page's schema. */
+  #renderContainerActions(p: SchemaProperty, term: string, savedRef: string): TemplateResult {
+    const candidates = this._candidates[p.subType ?? ""] ?? [];
+    if (!(p.subType! in REFERENCEABLE)) {
+      return html`<span class="container-label">Mapped via sub-properties</span>`;
+    }
+    const options = [
+      { name: "Define here (sub-properties below)", value: "", selected: !savedRef },
+      ...candidates.map((c) => ({
+        name: `Link to: ${c.name} (${c.schemaType})`,
+        value: `${REF_PREFIX}${c.key}`,
+        selected: `${REF_PREFIX}${c.key}` === savedRef,
+      })),
+      // A saved link to a page that's no longer listed (unpublished, schema off) stays visible.
+      ...(savedRef && !candidates.some((c) => `${REF_PREFIX}${c.key}` === savedRef)
+        ? [{ name: "Link to: (page not found)", value: savedRef, selected: true }]
+        : []),
+    ];
+    return html`
+      <uui-select
+        class="prop-select"
+        label="Source for ${term}"
+        .options=${options}
+        @change=${(e: Event) => this.#emit(term, (e.target as HTMLSelectElement).value)}
+      ></uui-select>
+      ${when(savedRef, () => html`<span class="suggested-badge">Output as an @id link; the page's schema is added to the graph</span>`)}
+    `;
+  }
+
   #renderRow(p: SchemaProperty, depth: number, parentTerm: string): TemplateResult {
     const term = parentTerm ? `${parentTerm}.${p.term}` : p.term;
     const subProps = p.subType ? (SCHEMA_SUB_TYPES[p.subType] ?? []) : [];
     const saved = this.mappings.find((m) => m.jsonLdTerm === term)?.propertyAlias ?? "";
     const suggestion = !saved ? this.suggestions[term] : undefined;
     const alias = saved || suggestion?.propertyAlias || "";
+    const savedRef = saved.startsWith(REF_PREFIX) ? saved : "";
     const known = this.propertyTypes.some((pt) => pt.alias === alias) || isBuiltInAlias(alias);
     const custom = this._customTerms.has(term) || (!!alias && !known);
 
@@ -119,7 +185,7 @@ export class SchemaMappingGridElement extends UmbLitElement {
         </div>
         <div class="schema-prop-actions">
           ${p.subType
-            ? html`<span class="container-label">Mapped via sub-properties</span>`
+            ? this.#renderContainerActions(p, term, savedRef)
             : html`
                 <uui-select
                   class="prop-select"
@@ -160,7 +226,7 @@ export class SchemaMappingGridElement extends UmbLitElement {
         </div>
       </div>
 
-      ${repeat(subProps, (sp) => `${term}.${sp.term}`, (sp) => this.#renderRow(sp, depth + 1, term))}
+      ${repeat(savedRef ? [] : subProps, (sp) => `${term}.${sp.term}`, (sp) => this.#renderRow(sp, depth + 1, term))}
     `;
   }
 

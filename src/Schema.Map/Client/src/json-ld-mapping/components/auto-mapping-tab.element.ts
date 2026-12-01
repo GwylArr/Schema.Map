@@ -20,10 +20,7 @@ export enum AutoMappingMode {
   Suggested = "suggested",
 }
 
-/**
- * Auto-mapping settings for a content type: how suggestions are applied, which
- * property aliases are always excluded, and a preview of what would be suggested.
- */
+/** Auto-mapping settings: how suggestions apply, always-excluded aliases, and a suggestion preview. */
 @customElement("auto-mapping-tab")
 export class AutoMappingTabElement extends UmbLitElement {
   @property({ attribute: false })

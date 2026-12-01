@@ -29,24 +29,8 @@ const LS_PREFIX  = "schema-map:mappings:";
 const API_BASE   = "/umbraco/Schema.Map/api/v1/mappings";
 const API_DEFAULTS_BASE = "/umbraco/Schema.Map/api/v1/doctype-defaults";
 
-/**
- * Context that lives alongside the document workspace view.
- *
- * Persistence strategy:
- *  - On load: fetch from the server API; fall back to localStorage if the server
- *    returns nothing (e.g. not yet saved or offline dev).
- *  - On save: persist to the server API AND write a localStorage write-through
- *    cache so the UI is responsive even before the round-trip completes.
- *
- * Each mapping row has a stable UUID `id` so:
- *  - multiple rows can share the same `propertyAlias`
- *  - rows are upserted / removed without key collisions
- *
- * Old persisted data (pre-id era) is migrated on load by synthesising ids.
- */
+/** Per-page mapping state: loads from the server (localStorage fallback), saves to both; pre-`id` data is migrated on load. */
 export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
-  // ── State ──────────────────────────────────────────────────────────────────
-
   #documentUnique = new UmbStringState<string | undefined>(undefined);
   readonly documentUnique = this.#documentUnique.asObservable();
 
@@ -59,12 +43,7 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
   #mappings = new UmbArrayState<JsonLdPropertyMapping>([], (m) => m.id);
   readonly mappings = this.#mappings.asObservable();
 
-  /**
-   * Where the tab's current settings come from:
-   *  - "default":  inherited from the content type default (nothing saved on this page)
-   *  - "override": saved on this page; the default no longer applies
-   *  - "none":     no page settings and no default for this content type
-   */
+  /** Where settings come from: "default" (inherited), "override" (saved on this page) or "none". */
   #source = new UmbStringState<"default" | "override" | "none">("none");
   readonly source = this.#source.asObservable();
 
@@ -80,8 +59,6 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
 
   #propertyTypes = new UmbObjectState<UmbPropertyTypeModel[]>([]);
   readonly propertyTypes = this.#propertyTypes.asObservable();
-
-  // ── Construction ──────────────────────────────────────────────────────────
 
   constructor(host: UmbControllerHost) {
     super(host);
@@ -104,22 +81,18 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
         this.#maybeLoad();
       }, "_ownerContentType");
 
-      // All properties, including those inherited from compositions/parents
-      // (ownerContentType only has the content type's own).
+      // Includes composition/parent properties (ownerContentType has only its own).
       this.observe(ctx.structure.contentTypeProperties, (properties) => {
         this.#propertyTypes.setValue([...(properties ?? [])]);
       }, "_contentTypeProperties");
     });
   }
 
-  // ── Persistence ───────────────────────────────────────────────────────────
-
   #contentTypeAlias?: string;
   #loadedFor?: string;
   #loadToken = 0;
 
   override destroy(): void {
-    this.#loadToken++; // abandon any in-flight load
     super.destroy();
   }
 
@@ -132,7 +105,6 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
     this.#loadedFor = key;
     // Any load still in flight for a previous page/content type is now stale.
     const token = ++this.#loadToken;
-    // Don't keep showing the previous page's settings while this one loads.
     this.#enabled.setValue(false);
     this.#schemaType.setValue("");
     this.#mappings.setValue([]);
@@ -142,13 +114,8 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
   }
 
   /**
-   * Resolution order:
-   *  1. A saved per-document record is an explicit override and always wins.
-   *  2. Otherwise seed the tab from the content type's default (enabled flag,
-   *     schema type, mappings). Nothing is saved until the editor changes
-   *     something, so later edits to the default still reach untouched pages.
-   *  3. localStorage is only used when the server can't be reached; a 204
-   *     ("no override") must not be masked by a stale local copy.
+   * Saved per-document record wins; otherwise seed from the content type default without saving, so later default edits still reach untouched pages.
+   * localStorage is only for an unreachable server: a 204 must not be masked by a stale copy.
    */
   async #load(unique: string, contentTypeAlias: string, token: number): Promise<void> {
     const stale = () => token !== this.#loadToken;
@@ -179,7 +146,6 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
         return;
       }
     } catch {
-      // Network error — fall through to localStorage.
     }
 
     if (stale()) return;
@@ -202,7 +168,6 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
       });
       if (response.ok && hasBody(response, data)) return data as JsonLdDoctypeDefault;
     } catch {
-      // No default available.
     }
     return undefined;
   }
@@ -269,7 +234,6 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
     // Any edit turns the page's settings into its own override.
     this.#source.setValue("override");
 
-    // Write-through cache — instant, no await needed.
     localStorage.setItem(this.#lsKey(unique), JSON.stringify(data));
 
     // Persist server-side in the background — umbHttpClient carries the backoffice bearer token.
@@ -290,8 +254,6 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
     return crypto.randomUUID();
   }
 
-  // ── Public API ────────────────────────────────────────────────────────────
-
   setEnabled(enabled: boolean): void {
     this.#enabled.setValue(enabled);
     this.#save();
@@ -302,10 +264,7 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
     this.#save();
   }
 
-  /**
-   * Add a fresh blank row. Optionally pre-fill `jsonLdTerm` (e.g. from the
-   * schema properties reference panel).
-   */
+  /** Adds a blank row, optionally pre-filled with `jsonLdTerm`. */
   addMapping(
     partial: Partial<Pick<JsonLdPropertyMapping, "propertyAlias" | "jsonLdTerm">> = {},
   ): void {
@@ -318,7 +277,6 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
     this.#save();
   }
 
-  /** Update an existing row in-place, matched by `id`. */
   upsertMapping(mapping: JsonLdPropertyMapping): void {
     const existing = this.#mappings.value ?? [];
     const idx = existing.findIndex((m) => m.id === mapping.id);
@@ -334,20 +292,17 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
     this.#save();
   }
 
-  /** Remove a mapping row by its UUID. */
   removeMapping(id: string): void {
     const updated = (this.#mappings.value ?? []).filter((m) => m.id !== id);
     this.#mappings.setValue(updated);
     this.#save();
   }
 
-  /** Clear all mappings for the current document. */
   clearMappings(): void {
     this.#mappings.setValue([]);
     this.#save();
   }
 
-  /** Return the full data object for the current document. */
   getData(): JsonLdMappingData | undefined {
     const unique = this.#documentUnique.value;
     if (!unique) return undefined;

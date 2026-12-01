@@ -29,16 +29,12 @@ import "./json-ld-mapping-row.element.js";
 import "./auto-mapping-tab.element.js";
 import "./schema-mapping-grid.element.js";
 
-/**
- * Embeddable panel for editing default JSON-LD mappings for a single content
- * type. Lives on the right-hand side of the dashboard's content-type tree —
- * set `.contentTypeAlias` and `.contentType` to switch what it's editing.
- */
+/** Panel for editing a content type's default mappings; set `.contentTypeAlias` and `.contentType` to switch target. */
 @customElement("doctype-defaults-panel")
 export class DoctypeDefaultsPanelElement extends UmbLitElement {
   #ctx?: JsonLdDoctypeDefaultContext;
 
-  /** Alias of the content type currently being edited. Changing this re-points the panel at a new content type. */
+  /** Changing this re-points the panel at a new content type. */
   @property({ attribute: false })
   public set contentTypeAlias(value: string) {
     if (value === this._contentTypeAlias) return;
@@ -76,8 +72,6 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
   #sampleTimer?: ReturnType<typeof setTimeout>;
   #sampleRequest = 0;
   @state() private _activeTab: "basic" | "auto-mapping" | "manual" = "basic";
-
-  // ── Setup ────────────────────────────────────────────────────────────────
 
   #initializeContext() {
     // Tear down any previous context so its controller/state don't linger.
@@ -133,12 +127,7 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     this.#ctx = undefined;
   }
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
-
-  /**
-   * Sort mappings so nested keys (author.name) appear immediately after their
-   * parent key (author), then alphabetically within each group.
-   */
+  /** Sorts nested keys (author.name) right after their parent (author), then alphabetically. */
   get #sortedMappings(): JsonLdPropertyMapping[] {
     return [...this._mappings].sort((a, b) => {
       // Rows with no term yet (newly added) always sink to the bottom.
@@ -154,12 +143,9 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     });
   }
 
-  /** Nesting depth = number of dots in the term path. */
   #depthOf(term: string): number {
     return term.split(".").length - 1;
   }
-
-  // ── Event handlers ───────────────────────────────────────────────────────
 
   #onEnabledChange(e: Event) {
     this.#ctx?.setEnabled((e.target as HTMLInputElement).checked);
@@ -186,8 +172,6 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
   #onTabChange(tab: "basic" | "auto-mapping" | "manual") {
     this._activeTab = tab;
   }
-
-  // ── Render ───────────────────────────────────────────────────────────────
 
   override render() {
     if (!this._contentTypeAlias) {
@@ -410,9 +394,6 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     `;
   }
 
-  // ── Manual mapping grid ──────────────────────────────────────────────────
-
-  /** First mapping row for a term, if any. */
   #mappingFor(term: string): JsonLdPropertyMapping | undefined {
     return this._mappings.find((m) => m.jsonLdTerm === term);
   }
@@ -514,8 +495,6 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
       </uui-box>
     `;
   }
-
-  // ── Styles ───────────────────────────────────────────────────────────────
 
   static override styles = [
     UUITextStyles,
@@ -626,8 +605,6 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
 
       .other-heading { margin: var(--uui-size-space-5) 0 var(--uui-size-space-2); }
 
-      /* ── Mapping table ── */
-
       .mapping-table {
         width: 100%;
         margin-bottom: var(--uui-size-space-4);
@@ -649,8 +626,6 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
       }
 
       uui-table-head-cell:last-child { width: 48px; }
-
-      /* ── Tab Navigation ── */
 
       .tab-navigation {
         display: flex;

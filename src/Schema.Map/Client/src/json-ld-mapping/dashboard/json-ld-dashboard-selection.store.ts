@@ -14,14 +14,7 @@ export interface ContentTypeItem {
 
 export type JsonLdDashboardLoadingState = "idle" | "loading" | "error";
 
-/**
- * Lightweight shared state between the Schema.Map section sidebar (the
- * content-type tree, a `sectionSidebarApp`) and the dashboard's main view
- * (the mapping panel, a `dashboard`). They're siblings inside Umbraco's
- * built-in `umb-section-default` layout, not parent/child, so a plain
- * module-level singleton is simpler here than threading an Umbraco context
- * through CMS-owned chrome we don't control.
- */
+/** Shared state between the section sidebar and the dashboard view; siblings under `umb-section-default`, so a module-level singleton beats threading an Umbraco context. */
 class JsonLdDashboardSelectionStore {
   #contentTypes = new UmbArrayState<ContentTypeItem>([], (ct) => ct.id);
   readonly contentTypes = this.#contentTypes.asObservable();

@@ -12,19 +12,13 @@ import { builtInsFor, SCHEMA_TERMS, isBuiltInAlias, type JsonLdPropertyMapping }
 
 const CUSTOM_VALUE = "__custom__";
 
-/**
- * A single editable row in the mapping table.
- *
- * Fires:
- *  - `mapping-change`  when any field changes,  detail: { mapping }
- *  - `mapping-remove`  when the row is deleted,  detail: { id }
- */
+/** Fires `mapping-change` (detail: { mapping }) and `mapping-remove` (detail: { id }). */
 @customElement("json-ld-mapping-row")
 export class JsonLdMappingRowElement extends UmbLitElement {
   @property({ attribute: false })
   mapping!: JsonLdPropertyMapping;
 
-  /** All content-type properties available (no deduplication — same alias can appear in many rows). */
+  /** All content-type properties (not deduplicated: an alias can appear in many rows). */
   @property({ attribute: false })
   availablePropertyTypes: UmbPropertyTypeModel[] = [];
 
@@ -32,19 +26,11 @@ export class JsonLdMappingRowElement extends UmbLitElement {
   @property({ attribute: false })
   schemaTerms: string[] = [];
 
-  /**
-   * Visual nesting depth derived from the dot-count in `jsonLdTerm`.
-   * 0 = top-level, 1 = one level nested (e.g. author.name), etc.
-   * Passed in by the parent so the indent is consistent across the table.
-   */
+  /** Nesting depth from the dot-count in `jsonLdTerm`, passed by the parent so indents are consistent. */
   @property({ type: Number })
   depth = 0;
 
-  /**
-   * When true this term is a container (e.g. "author") whose children are the
-   * actual mappable leaves. No property dropdown is shown — just a label
-   * explaining that the sub-properties below carry the values.
-   */
+  /** True for a container term (e.g. "author") whose children carry the values; shows a label instead of a property dropdown. */
   @property({ type: Boolean })
   isContainer = false;
 
@@ -54,8 +40,6 @@ export class JsonLdMappingRowElement extends UmbLitElement {
   /** Draft alias while the user is typing — only committed on blur/Enter. */
   @state()
   private _customDraft = "";
-
-  // ── Lifecycle ────────────────────────────────────────────────────────────
 
   override firstUpdated() {
     const alias = this.mapping?.propertyAlias;
@@ -68,13 +52,9 @@ export class JsonLdMappingRowElement extends UmbLitElement {
     }
   }
 
-  // ── Computed ─────────────────────────────────────────────────────────────
-
   get #terms(): string[] {
     return this.schemaTerms.length > 0 ? this.schemaTerms : SCHEMA_TERMS;
   }
-
-  // ── Event handlers ───────────────────────────────────────────────────────
 
   #onPropertySelectChange(e: Event) {
     const val = (e.target as HTMLSelectElement).value;
@@ -123,8 +103,6 @@ export class JsonLdMappingRowElement extends UmbLitElement {
       }),
     );
   }
-
-  // ── Render ───────────────────────────────────────────────────────────────
 
   override render() {
     const alias = this.mapping.propertyAlias;

@@ -284,6 +284,7 @@ function S(e, r) {
 }
 const a = [
   { alias: "@url", name: "Page URL (url)" },
+  { alias: "@name", name: "Node name (name)", appliesTo: /^(name|headline|alternateName)$/ },
   { alias: "@createDate", name: "Created date (createDate)" },
   { alias: "@updateDate", name: "Updated date (updateDate)" },
   // Size of the media item picked for the sibling "<prefix>.url" row.
@@ -293,7 +294,7 @@ const a = [
   type: "workspaceContext",
   alias: "Schema.Map.WorkspaceContext.JsonLdMapping",
   name: "JSON-LD Mapping Workspace Context",
-  api: () => import("./json-ld-mapping.context-qmQJzOzS.js"),
+  api: () => import("./json-ld-mapping.context-B6D_p6Qj.js"),
   conditions: [
     {
       alias: "Umb.Condition.WorkspaceAlias",
@@ -304,7 +305,7 @@ const a = [
   type: "workspaceView",
   alias: l,
   name: "JSON-LD Mapping",
-  js: () => import("./json-ld-mapping-workspace-view.element-Bg5KcUHC.js"),
+  js: () => import("./json-ld-mapping-workspace-view.element-Bf1V-P5u.js"),
   weight: 50,
   meta: {
     label: "JSON-LD",
@@ -330,7 +331,7 @@ const a = [
   type: "dashboard",
   alias: "Schema.Map.Dashboard.JsonLdDefaults",
   name: "JSON-LD Mapping Defaults",
-  js: () => import("./json-ld-mapping-dashboard.element-BOLZdOZ0.js"),
+  js: () => import("./json-ld-mapping-dashboard.element-2jhc5Pq-.js"),
   meta: {
     label: "JSON-LD Defaults",
     pathname: "json-ld-defaults"
@@ -345,7 +346,7 @@ const a = [
   type: "sectionSidebarApp",
   alias: "Schema.Map.SectionSidebarApp.ContentTypes",
   name: "JSON-LD Content Types Sidebar",
-  js: () => import("./json-ld-content-type-sidebar.element-BNk93fJT.js"),
+  js: () => import("./json-ld-content-type-sidebar.element-DYflagnc.js"),
   weight: 100,
   conditions: [
     {
@@ -376,4 +377,4 @@ export {
   R as i,
   P as m
 };
-//# sourceMappingURL=bundle.manifests-BQ4x4ME7.js.map
+//# sourceMappingURL=bundle.manifests-CRlZr-oQ.js.map

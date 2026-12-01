@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Schema.Map.Models;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Routing;
@@ -8,17 +10,7 @@ using Umbraco.Extensions;
 
 namespace Schema.Map.Services;
 
-/// <summary>
-/// Reads the stored <see cref="JsonLdMappingData"/> for a content item, resolves
-/// each property alias to its live Umbraco value, and populates the appropriate
-/// strongly-typed schema model.
-///
-/// <para>
-/// Dot-path terms (e.g. <c>author.name</c>) are handled by grouping all mappings
-/// that share the same root key, then setting properties on the relevant nested
-/// sub-type object.
-/// </para>
-/// </summary>
+/// <summary>Populates typed schema models from stored mappings; dot-path terms (e.g. <c>author.name</c>) are grouped by root key into nested sub-types.</summary>
 public sealed class SchemaMapService : ISchemaMapService
 {
     private readonly IMappingStore _store;
@@ -41,16 +33,27 @@ public sealed class SchemaMapService : ISchemaMapService
         _doctypeDefaultStore = doctypeDefaultStore;
     }
 
+    private static readonly JsonSerializerOptions NodeOptions = new()
+    {
+        PropertyNamingPolicy   = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    /// <summary>Mapping source for "link to another page's schema": <c>@ref:{contentKey}</c>.</summary>
+    private const string RefPrefix = "@ref:";
+
     public async Task<SchemaBase?> ResolveAsync(IPublishedContent content, CancellationToken ct = default)
+        => (await ResolveCoreAsync(content, ct)).Schema;
+
+    private async Task<(SchemaBase? Schema, JsonLdMappingData? Data)> ResolveCoreAsync(IPublishedContent content, CancellationToken ct)
     {
         var data = await _store.GetAsync(content.Key.ToString(), ct);
 
-        // If no document-level mapping exists, try to use doctype defaults as fallback
+        // Fall back to doctype defaults.
         if (data is null)
         {
             var defaults = await _doctypeDefaultStore.GetAsync(content.ContentType.Alias, ct);
-            if (defaults is null || !defaults.Enabled || string.IsNullOrWhiteSpace(defaults.SchemaType)) return null;
-            // Convert the doctype default to document data for processing
+            if (defaults is null || !defaults.Enabled || string.IsNullOrWhiteSpace(defaults.SchemaType)) return (null, null);
             data = new JsonLdMappingData
             {
                 DocumentUnique = content.Key.ToString(),
@@ -61,13 +64,13 @@ public sealed class SchemaMapService : ISchemaMapService
         }
         else if (!data.Enabled || string.IsNullOrWhiteSpace(data.SchemaType))
         {
-            return null;
+            return (null, null);
         }
 
-        // Build a flat lookup: jsonLdTerm → resolved string value
-        var values = ResolveValues(content, data.Mappings);
+        // jsonLdTerm → value lookup; references to other pages' schemas are linked afterwards.
+        var values = ResolveValues(content, data.Mappings.Where(m => !IsReference(m)));
 
-        return data.SchemaType switch
+        SchemaBase? schema = data.SchemaType switch
         {
             "Article"        => BuildArticle(values),
             "BlogPosting"    => BuildBlogPosting(values),
@@ -88,14 +91,42 @@ public sealed class SchemaMapService : ISchemaMapService
             "HowTo"             => BuildHowTo(values),
             _                => null,
         };
+
+        if (schema is not null && PageUrl(content) is { } pageUrl)
+            schema.Id = $"{pageUrl}#{data.SchemaType.ToLowerInvariant()}";
+
+        return (schema, data);
     }
+
+    private static bool IsReference(JsonLdPropertyMapping m)
+        => m.PropertyAlias?.StartsWith(RefPrefix, StringComparison.Ordinal) == true;
 
     public async Task<JsonLdGraphDocument?> ResolveDocumentAsync(IPublishedContent content, CancellationToken ct = default)
     {
-        var primary = await ResolveAsync(content, ct);
+        var (primary, data) = await ResolveCoreAsync(content, ct);
         if (primary is null) return null;
 
         var graph = new List<object> { primary };
+
+        // Replace links to other pages' schemas with { "@id": … } and add them to this graph.
+        var references = (data?.Mappings ?? []).Where(m => IsReference(m) && !m.JsonLdTerm.Contains('.')).ToList();
+        if (primary.Id is not null && references.Count > 0)
+        {
+            var node = JsonSerializer.SerializeToNode<object>(primary, NodeOptions)!.AsObject();
+            var referenced = new List<SchemaBase>();
+            foreach (var r in references)
+            {
+                if (!Guid.TryParse(r.PropertyAlias[RefPrefix.Length..], out var key) || key == content.Key) continue;
+                if (_contentCache.GetById(key) is not { } target) continue;
+                var (targetSchema, _) = await ResolveCoreAsync(target, ct);
+                if (targetSchema?.Id is null) continue;
+
+                node[r.JsonLdTerm] = new JsonObject { ["@id"] = targetSchema.Id };
+                if (referenced.All(x => x.Id != targetSchema.Id) && targetSchema.Id != primary.Id)
+                    referenced.Add(targetSchema);
+            }
+            graph = [node, .. referenced];
+        }
 
         var defaults = await _doctypeDefaultStore.GetAsync(content.ContentType.Alias, ct);
         // Only BreadcrumbList is supported as a sitewide schema; unknown entries are ignored.
@@ -103,6 +134,26 @@ public sealed class SchemaMapService : ISchemaMapService
             graph.Add(BuildBreadcrumbList(content));
 
         return new JsonLdGraphDocument { Graph = graph };
+    }
+
+    public async Task<IReadOnlyList<ReferenceCandidate>> GetReferenceCandidatesAsync(
+        IReadOnlyCollection<string> schemaTypes, CancellationToken ct = default)
+    {
+        var result = new List<ReferenceCandidate>();
+        _navigation.TryGetRootKeys(out var rootKeys);
+        var all = rootKeys
+            .Select(k => _contentCache.GetById(k))
+            .OfType<IPublishedContent>()
+            .SelectMany(root => new[] { root }.Concat(root.Descendants(_navigation, _statusFilter)));
+
+        foreach (var c in all)
+        {
+            var (schema, data) = await ResolveCoreAsync(c, ct);
+            if (schema is null || data is null) continue;
+            if (!schemaTypes.Contains(data.SchemaType, StringComparer.OrdinalIgnoreCase)) continue;
+            result.Add(new ReferenceCandidate(c.Key.ToString(), c.Name, data.SchemaType, PageUrl(c)));
+        }
+        return result;
     }
 
     /// <summary>Home → … → current page, built from the item's ancestors.</summary>
@@ -136,25 +187,20 @@ public sealed class SchemaMapService : ISchemaMapService
     }
 
     public SampleValuesResult ResolveDocumentSampleValues(IPublishedContent content, IEnumerable<JsonLdPropertyMapping> mappings)
-        => new(content.Name, content.Key.ToString(), ResolveValues(content, mappings));
+        => new(content.Name, content.Key.ToString(), ResolveValues(content, mappings), PageUrl(content));
 
     public SampleValuesResult ResolveSampleValues(string contentTypeAlias, IEnumerable<JsonLdPropertyMapping> mappings)
     {
         var sample = FindFirstPublished(contentTypeAlias);
         if (sample is null) return new SampleValuesResult(null, null, new());
 
-        return new SampleValuesResult(sample.Name, sample.Key.ToString(), ResolveValues(sample, mappings));
+        return new SampleValuesResult(sample.Name, sample.Key.ToString(), ResolveValues(sample, mappings), PageUrl(sample));
     }
 
-    // ── Value resolution ─────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Returns a dictionary of jsonLdTerm → string value by reading each
-    /// mapped property alias from the content item.
-    /// </summary>
     // Reserved property aliases for values that come from the node rather than a property.
     // Keep in sync with BUILT_IN_PROPERTIES in the client's types.ts.
     private const string BuiltInUrl        = "@url";
+    private const string BuiltInName       = "@name";
     private const string BuiltInCreateDate = "@createDate";
     private const string BuiltInUpdateDate = "@updateDate";
     // Size of the media item picked for the sibling "<prefix>.url" term.
@@ -193,6 +239,7 @@ public sealed class SchemaMapService : ISchemaMapService
             var raw = m.PropertyAlias switch
             {
                 BuiltInUrl        => PageUrl(content),
+                BuiltInName       => content.Name,
                 BuiltInCreateDate => content.CreateDate,
                 BuiltInUpdateDate => content.UpdateDate,
                 _                 => content.Value(m.PropertyAlias),
@@ -231,8 +278,7 @@ public sealed class SchemaMapService : ISchemaMapService
             if (!string.IsNullOrWhiteSpace(size)) result[m.JsonLdTerm] = size;
         }
 
-        // Image dimensions come from the media item itself (Umbraco stores them as
-        // umbracoWidth / umbracoHeight) unless width/height were mapped explicitly.
+        // Dimensions come from the media item (umbracoWidth/umbracoHeight) unless mapped explicitly.
         foreach (var (prefix, item) in media)
         {
             foreach (var (term, mediaAlias) in new[] { ("width", "umbracoWidth"), ("height", "umbracoHeight") })
@@ -250,8 +296,6 @@ public sealed class SchemaMapService : ISchemaMapService
 
         return result;
     }
-
-    // ── Helpers ──────────────────────────────────────────────────────────────
 
     private static string? V(Dictionary<string, string> v, string key)
         => v.TryGetValue(key, out var val) ? val : null;
@@ -331,8 +375,6 @@ public sealed class SchemaMapService : ISchemaMapService
             Url           = V(v, $"{prefix}.url"),
         };
     }
-
-    // ── Schema builders ───────────────────────────────────────────────────────
 
     private static ArticleSchema BuildArticle(Dictionary<string, string> v) => new()
     {

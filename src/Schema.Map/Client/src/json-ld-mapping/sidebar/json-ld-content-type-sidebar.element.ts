@@ -16,18 +16,11 @@ import {
 } from "../dashboard/json-ld-dashboard-selection.store.js";
 
 const API_BASE_DEFAULTS = "/umbraco/Schema.Map/api/v1/doctype-defaults";
-// `/document-type` is the detail/create endpoint and does not support listing.
-// The tree root endpoint is the same collection route used by the Umbraco
-// backoffice and does not require a search query.
+// `/document-type` doesn't support listing; use the tree root collection route, which needs no search query.
 const API_BASE_CONTENT_TYPE_ROOT = "/umbraco/management/api/v1/tree/document-type/root";
 const API_BASE_CONTENT_TYPE_DETAILS = "/umbraco/management/api/v1/document-type";
 
-/**
- * Section sidebar app for the Schema.Map section: a content-type menu, in
- * the same vein as the Document Types tree under Settings. Selecting an
- * item updates the shared `jsonLdDashboardSelection` store, which the
- * dashboard's main view (the mapping panel) reacts to.
- */
+/** Section sidebar app: a content-type menu that updates the shared `jsonLdDashboardSelection` store. */
 @customElement("json-ld-content-type-sidebar")
 export class JsonLdContentTypeSidebarElement extends UmbLitElement {
   @state() private _contentTypes: ContentTypeItem[] = [];
@@ -46,8 +39,6 @@ export class JsonLdContentTypeSidebarElement extends UmbLitElement {
   override firstUpdated() {
     this.#loadData();
   }
-
-  // ── Data Loading ─────────────────────────────────────────────────────────
 
   async #loadData() {
     jsonLdDashboardSelection.setLoading();
@@ -92,8 +83,7 @@ export class JsonLdContentTypeSidebarElement extends UmbLitElement {
     const items = (Array.isArray(data) ? data : (data as any)?.items || [])
       .filter((item: any) => !item.isFolder);
 
-    // The item/search response intentionally omits the alias and properties.
-    // Load the detail model because both are needed by the mapping dashboard.
+    // The item/search response omits alias and properties; load the detail model for both.
     const details = new Map<string, any>();
     const loadDetail = async (id: string): Promise<any> => {
       if (details.has(id)) return details.get(id);
@@ -112,9 +102,7 @@ export class JsonLdContentTypeSidebarElement extends UmbLitElement {
       return request;
     };
 
-    // A content type's own `properties` exclude anything it inherits from a
-    // parent or composition, so walk `compositions` (recursively, guarding
-    // against cycles) and merge those properties in. Own properties win on alias clashes.
+    // Own `properties` exclude inherited ones; walk `compositions` (cycle-guarded) and merge, own properties winning on alias clashes.
     const collectProperties = async (detail: any, seen: Set<string>): Promise<any[]> => {
       const byAlias = new Map<string, any>();
       for (const p of detail.properties ?? []) byAlias.set(p.alias, p);
@@ -154,8 +142,6 @@ export class JsonLdContentTypeSidebarElement extends UmbLitElement {
     }
     return [];
   }
-
-  // ── Render ───────────────────────────────────────────────────────────────
 
   override render() {
     return html`
@@ -219,8 +205,6 @@ export class JsonLdContentTypeSidebarElement extends UmbLitElement {
       )}
     `;
   }
-
-  // ── Styles ───────────────────────────────────────────────────────────────
 
   static override styles = css`
     :host {

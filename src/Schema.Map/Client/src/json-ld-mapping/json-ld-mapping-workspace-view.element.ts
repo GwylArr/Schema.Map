@@ -2,6 +2,7 @@ import {
   css,
   customElement,
   html,
+  nothing,
   repeat,
   state,
   when,
@@ -40,12 +41,11 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
   @state() private _contentTypeName = "";
   @state() private _resetError?: string;
   @state() private _documentUnique?: string;
+  @state() private _pageUrl?: string;
   @state() private _sampleValues: Record<string, string> = {};
   @state() private _sampleSource?: string;
   #sampleTimer?: ReturnType<typeof setTimeout>;
   #sampleRequest = 0;
-
-  // ── Setup ────────────────────────────────────────────────────────────────
 
   constructor() {
     super();
@@ -84,10 +84,12 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
       const result = response.ok ? (data as any) : undefined;
       this._sampleValues = result?.values ?? {};
       this._sampleSource = result?.sourceName ?? undefined;
+      this._pageUrl = result?.pageUrl ?? undefined;
     } catch {
       if (request !== this.#sampleRequest) return;
       this._sampleValues = {};
       this._sampleSource = undefined;
+      this._pageUrl = undefined;
     }
   }
 
@@ -96,12 +98,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     clearTimeout(this.#sampleTimer);
   }
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
-
-  /**
-   * Sort mappings so nested keys (author.name) appear immediately after their
-   * parent key (author), then alphabetically within each group.
-   */
+  /** Sorts nested keys (author.name) right after their parent (author), then alphabetically. */
   get #sortedMappings(): JsonLdPropertyMapping[] {
     return [...this._mappings].sort((a, b) => {
       // Rows with no term yet (newly added) always sink to the bottom.
@@ -117,12 +114,9 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     });
   }
 
-  /** Nesting depth = number of dots in the term path. */
   #depthOf(term: string): number {
     return term.split(".").length - 1;
   }
-
-  // ── Event handlers ───────────────────────────────────────────────────────
 
   #onEnabledChange(e: Event) {
     this.#ctx?.setEnabled((e.target as HTMLInputElement).checked);
@@ -149,8 +143,6 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     if (!confirm("Clear all JSON-LD mappings for this content item?")) return;
     this.#ctx?.clearMappings();
   }
-
-  // ── Render ───────────────────────────────────────────────────────────────
 
   override render() {
     return html`
@@ -243,8 +235,29 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
         <json-ld-validation-status
           .result=${validateJsonLd(this._schemaType, this._mappings, this._sampleValues, !!this._sampleSource, "this page")}
         ></json-ld-validation-status>
+        ${this.#renderTestLinks()}
         <pre class="example-output"><code>${JSON.stringify(example, null, 2)}</code></pre>
       </uui-box>
+    `;
+  }
+
+  /** Deep links to external validators; they fetch the live page, so it must be published and publicly reachable. */
+  #renderTestLinks() {
+    const url = this._pageUrl;
+    if (!url) return nothing;
+    const enc = encodeURIComponent(url);
+    return html`
+      <div class="test-links">
+        <uui-button look="secondary" compact label="Test in Schema Markup Validator"
+          href="https://validator.schema.org/#url=${enc}" target="_blank" rel="noopener">
+          Test in Schema Markup Validator
+        </uui-button>
+        <uui-button look="secondary" compact label="Test in Google Rich Results Test"
+          href="https://search.google.com/test/rich-results?url=${enc}" target="_blank" rel="noopener">
+          Test in Google Rich Results Test
+        </uui-button>
+        <small>Needs the published page to be publicly reachable (not localhost).</small>
+      </div>
     `;
   }
 
@@ -287,12 +300,10 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     `;
   }
 
-  /** First mapping row for a term, if any. */
   #mappingFor(term: string): JsonLdPropertyMapping | undefined {
     return this._mappings.find((m) => m.jsonLdTerm === term);
   }
 
-  /** Every term (top-level and nested) defined for the selected type. */
   get #allTypeTerms(): Set<string> {
     const terms = new Set<string>();
     const walk = (props: SchemaProperty[], prefix: string) => {
@@ -391,12 +402,18 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     `;
   }
 
-  // ── Styles ───────────────────────────────────────────────────────────────
-
   static override styles = [
     UUITextStyles,
     css`
       :host { display: block; }
+
+      .test-links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--uui-size-space-3);
+        margin: var(--uui-size-space-3) 0;
+      }
 
       .inheritance {
         display: flex;
@@ -475,8 +492,6 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
         padding: 0 4px;
         border-radius: 3px;
       }
-
-      /* ── Schema properties panel ── */
 
       .schema-props-grid {
         display: flex;
@@ -572,8 +587,6 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
         padding: 2px 8px;
         white-space: nowrap;
       }
-
-      /* ── Mapping table ── */
 
       .other-heading { margin: var(--uui-size-space-5) 0 var(--uui-size-space-2); }
 

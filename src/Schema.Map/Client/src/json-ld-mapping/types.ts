@@ -2,14 +2,10 @@ import { UmbContextToken } from "@umbraco-cms/backoffice/context-api";
 import type { JsonLdMappingWorkspaceViewContext } from "./json-ld-mapping.context.js";
 import type { JsonLdDoctypeDefaultContext } from "./json-ld-doctype-default.context.js";
 
-// ─── Extension aliases ───────────────────────────────────────────────────────
-
 export const SCHEMA_MAP_SECTION_ALIAS = "Schema.Map.Section";
 
 export const JSON_LD_MAPPING_WORKSPACE_VIEW_ALIAS =
   "Schema.Map.WorkspaceView.JsonLdMapping";
-
-// ─── Context tokens ───────────────────────────────────────────────────────────
 
 export const JSON_LD_MAPPING_CONTEXT =
   new UmbContextToken<JsonLdMappingWorkspaceViewContext>(
@@ -21,74 +17,37 @@ export const JSON_LD_DOCTYPE_DEFAULT_CONTEXT =
     "JsonLdDoctypeDefaultContext",
   );
 
-// ─── Data types ──────────────────────────────────────────────────────────────
-
-/**
- * A single mapping row: one content-type property → one JSON-LD key.
- * `id` is a UUID used as the stable row identity so the same property alias
- * can appear in multiple rows (mapped to different JSON-LD keys).
- * `jsonLdTerm` may be a dot-separated path, e.g. "author.name".
- */
+/** One content-type property → one JSON-LD key. `id` is a stable row identity so an alias can appear in several rows; `jsonLdTerm` may be a dot-path ("author.name"). */
 export interface JsonLdPropertyMapping {
-  /** Stable UUID — the primary key for this row. */
   id: string;
-  /** The Umbraco property alias (e.g. "pageTitle"). Multiple rows may share the same alias. */
   propertyAlias: string;
-  /** The JSON-LD key (e.g. "name") or dot-path (e.g. "author.name"). */
   jsonLdTerm: string;
 }
 
-/**
- * The full set of mappings stored for a single content node.
- * Persisted as JSON in localStorage keyed by the document unique id.
- */
+/** Mappings stored for one content node (localStorage, keyed by document unique id). */
 export interface JsonLdMappingData {
-  /** Document unique id this mapping belongs to */
   documentUnique: string;
-  /**
-   * Whether JSON-LD output is enabled for this document.
-   * Defaults to false — must be explicitly opted in.
-   */
+  /** Defaults to false; must be explicitly opted in. */
   enabled: boolean;
-  /** The schema.org type selected for this document (e.g. "WebPage", "Article") */
   schemaType: string;
-  /** The individual property → JSON-LD key mappings */
   mappings: JsonLdPropertyMapping[];
 }
 
-/**
- * A schema.org type option shown in the type picker.
- */
 export interface SchemaTypeOption {
   label: string;
   value: string;
 }
 
-/**
- * A single schema.org property entry for a given type.
- * `required` follows Google's Rich Results / Structured Data guidelines.
- * `subType` names a key in SCHEMA_SUB_TYPES when this property is an object
- * (e.g. author → "Person") and can be expanded to reveal nested properties.
- */
+/** `required` follows Google's structured data guidelines; `subType` names a key in SCHEMA_SUB_TYPES for expandable object properties. */
 export interface SchemaProperty {
-  /** Schema term, e.g. "headline" or "author" */
   term: string;
-  /** Human-readable label */
   label: string;
-  /** True if Google's structured data guidelines mark this as required/recommended */
   required: boolean;
-  /** Short description of what this property represents */
   description: string;
-  /** If set, this property is a nested object whose sub-properties are in SCHEMA_SUB_TYPES */
   subType?: string;
 }
 
-// ─── Available schema.org types ──────────────────────────────────────────────
-
-// Only page-level types are offered here — schema types that describe a
-// component embedded within a page (BreadcrumbList, ItemList, Review,
-// SiteNavigationElement, VideoObject, etc.) belong to the separate
-// component-level schema mapping work, not a content type's page default.
+// Page-level types only; component-level types (BreadcrumbList, Review, VideoObject, …) belong to the separate component schema mapping work.
 export const SCHEMA_TYPES: SchemaTypeOption[] = [
   { label: "Article", value: "Article" },
   { label: "BlogPosting", value: "BlogPosting" },
@@ -107,9 +66,7 @@ export const SCHEMA_TYPES: SchemaTypeOption[] = [
   { label: "WebSite", value: "WebSite" },
 ];
 
-// ─── Sub-type property definitions ───────────────────────────────────────────
-// Properties for common nested schema.org types (Person, Organization, etc.).
-// Keys match the `subType` field on SchemaProperty entries below.
+// Nested-type properties; keys match `subType` on SchemaProperty entries.
 
 export const SCHEMA_SUB_TYPES: Record<string, SchemaProperty[]> = {
   Person: [
@@ -157,10 +114,7 @@ export const SCHEMA_SUB_TYPES: Record<string, SchemaProperty[]> = {
   ],
 };
 
-// ─── Per-type schema.org property definitions ─────────────────────────────────
-// `required: true` = Google's structured data guidelines mark this as required
-// or strongly recommended for Rich Results eligibility.
-// `subType` = property is a nested object; see SCHEMA_SUB_TYPES.
+// `required` = required/strongly recommended by Google's structured data guidelines; `subType` = nested object (see SCHEMA_SUB_TYPES).
 
 export const SCHEMA_TYPE_PROPERTIES: Record<string, SchemaProperty[]> = {
   Article: [
@@ -384,8 +338,7 @@ export const SCHEMA_TYPE_PROPERTIES: Record<string, SchemaProperty[]> = {
   ],
 };
 
-// ─── Global term list (union of all type-specific terms + sub-type terms) ─────
-// Used as a fallback datalist when no schema type is selected.
+// Union of all type and sub-type terms; fallback datalist when no schema type is selected.
 
 export const SCHEMA_TERMS: string[] = [
   ...new Set([
@@ -405,14 +358,13 @@ export function hasBody(response: Response, data: unknown): boolean {
 }
 
 /**
- * Values that come from the Umbraco node itself rather than a property on the
- * document type. They're offered in the property dropdowns, and used as
- * suggestions for `datePublished` / `dateModified` when the document type has
- * no field of its own. The `@` prefix can't clash with a real property alias.
+ * Values from the node itself, not a document type property; offered in dropdowns and as date suggestions.
+ * The `@` prefix can't clash with a real property alias.
  * Keep in sync with the built-in aliases in SchemaMapService.cs.
  */
 export const BUILT_IN_PROPERTIES: { alias: string; name: string; /** Only offered for terms matching this. */ appliesTo?: RegExp }[] = [
   { alias: "@url",         name: "Page URL (url)" },
+  { alias: "@name",        name: "Node name (name)", appliesTo: /^(name|headline|alternateName)$/ },
   { alias: "@createDate",  name: "Created date (createDate)" },
   { alias: "@updateDate",  name: "Updated date (updateDate)" },
   // Size of the media item picked for the sibling "<prefix>.url" row.
@@ -420,7 +372,6 @@ export const BUILT_IN_PROPERTIES: { alias: string; name: string; /** Only offere
   { alias: "@mediaHeight", name: "Image height (umbracoHeight)", appliesTo: /\.height$/ },
 ];
 
-/** The built-in options to offer in the dropdown for a given schema term. */
 export const builtInsFor = (term: string) =>
   BUILT_IN_PROPERTIES.filter((p) => !p.appliesTo || p.appliesTo.test(term));
 

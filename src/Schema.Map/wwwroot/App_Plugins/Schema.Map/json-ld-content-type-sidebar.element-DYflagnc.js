@@ -26,7 +26,6 @@ let c = class extends x {
   firstUpdated() {
     _(this, h, T).call(this);
   }
-  // ── Render ───────────────────────────────────────────────────────────────
   render() {
     return p`
       <h3 class="sidebar-header">Content Types</h3>
@@ -228,4 +227,4 @@ export {
   c as JsonLdContentTypeSidebarElement,
   J as default
 };
-//# sourceMappingURL=json-ld-content-type-sidebar.element-BNk93fJT.js.map
+//# sourceMappingURL=json-ld-content-type-sidebar.element-DYflagnc.js.map

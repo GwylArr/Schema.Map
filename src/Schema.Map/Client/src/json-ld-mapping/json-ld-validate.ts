@@ -35,20 +35,14 @@ function collectTerms(
 }
 
 /**
- * Checks a page's / content type's JSON-LD configuration against Schema.Map's
- * own schema.org definitions (the same ones that drive the property lists and
- * Google's required-property guidance). It is not the official schema.org or
- * Google validator, which can't be called from the backoffice.
- *
- * `sampleValues` / `hasSample` let it also check real content: whether mapped
- * properties are filled in, and whether dates and URLs are well formed.
+ * Checks a configuration against Schema.Map's own schema.org definitions (not the official schema.org/Google validators,
+ * which can't be called from the backoffice). `sampleValues`/`hasSample` enable checks on real content.
  */
 export function validateJsonLd(
   schemaType: string,
   mappings: JsonLdPropertyMapping[],
   sampleValues: Record<string, string> = {},
   hasSample = false,
-  /** How messages refer to the page the values were read from. */
   subject = "the sample page",
 ): JsonLdValidationResult {
   const errors: string[] = [];
@@ -66,7 +60,6 @@ export function validateJsonLd(
     mappedTerms.set(m.jsonLdTerm, [...(mappedTerms.get(m.jsonLdTerm) ?? []), m]);
   }
 
-  // Required properties must be mapped to a property.
   for (const t of terms) {
     if (!t.required || t.container) continue;
     if (t.term === "url") continue; // filled in automatically from the page's URL
@@ -80,6 +73,7 @@ export function validateJsonLd(
     if (!known.has(term)) warnings.push(`"${term}" isn't a known ${schemaType} property.`);
     if (rows.length > 1) warnings.push(`"${term}" is mapped more than once.`);
 
+    if (rows.some((m) => m.propertyAlias?.startsWith("@ref:"))) continue; // a link to another page's schema
     const mapped = rows.filter((m) => m.propertyAlias);
     if (mapped.length === 0) {
       warnings.push(`"${term}" has no property selected, so it won't appear in the output.`);

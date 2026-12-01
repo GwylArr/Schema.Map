@@ -17,20 +17,8 @@ import {
 const LS_PREFIX  = "schema-map:doctype-defaults:";
 const API_BASE   = "/umbraco/Schema.Map/api/v1/doctype-defaults";
 
-/**
- * Context for managing doctype-level default JSON-LD mappings.
- * Similar to JsonLdMappingWorkspaceViewContext but operates at the content-type
- * level rather than individual document level.
- *
- * Persistence strategy:
- *  - On load: fetch from the server API; fall back to localStorage if the server
- *    returns nothing (e.g. not yet saved or offline dev).
- *  - On save: persist to the server API AND write a localStorage write-through
- *    cache so the UI is responsive even before the round-trip completes.
- */
+/** Per-content-type counterpart of JsonLdMappingWorkspaceViewContext; loads from the server (localStorage fallback) and writes both on save. */
 export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
-  // ── State ──────────────────────────────────────────────────────────────────
-
   #contentTypeAlias = new UmbStringState<string | undefined>(undefined);
   readonly contentTypeAlias = this.#contentTypeAlias.asObservable();
 
@@ -60,8 +48,6 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
   #propertyTypes = new UmbObjectState<UmbPropertyTypeModel[]>([]);
   readonly propertyTypes = this.#propertyTypes.asObservable();
 
-  // ── Construction ──────────────────────────────────────────────────────────
-
   constructor(host: UmbControllerHost, contentTypeAlias: string) {
     super(host);
 
@@ -69,11 +55,8 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
 
     this.#contentTypeAlias.setValue(contentTypeAlias);
 
-    // Load initial data
     this.#load(contentTypeAlias).catch(console.error);
   }
-
-  // ── Persistence ───────────────────────────────────────────────────────────
 
   async #load(contentTypeAlias: string): Promise<void> {
     // 1. Try server first — umbHttpClient carries the backoffice bearer token.
@@ -86,15 +69,12 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
       // and fall through to localStorage so local state isn't wiped.
       if (response.ok && hasBody(response, data)) {
         this.#applyData(data as any);
-        // Keep localStorage in sync.
         localStorage.setItem(this.#lsKey(contentTypeAlias), JSON.stringify(data));
         return;
       }
     } catch {
-      // Network error — fall through to localStorage.
     }
 
-    // 2. Fall back to localStorage cache.
     try {
       const raw = localStorage.getItem(this.#lsKey(contentTypeAlias));
       if (raw) this.#applyData(JSON.parse(raw));
@@ -105,9 +85,7 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
 
   #applyData(data: any): void {
     const schemaType: string = data.schemaType ?? "";
-    // Sanitise against records saved before `enabled` required a schema type
-    // (or any other way `enabled: true` + no type got persisted) so loading
-    // stale data can't show the toggle on in a state it could never reach today.
+    // Records saved with enabled: true but no schema type can't occur today; don't show the toggle on.
     this.#enabled.setValue(!!data.enabled && !!schemaType);
     this.#schemaType.setValue(schemaType);
     this.#additionalSchemas.setValue(data.additionalSchemas ?? []);
@@ -129,9 +107,7 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
     const alias = this.#contentTypeAlias.value;
     if (!alias || this.#saving.value) return false;
 
-    // The toggle can be flipped on before a schema type is chosen (so the
-    // type picker appears), but it must never persist as enabled until a
-    // type is actually set — otherwise it's saved in a broken half-on state.
+    // The toggle may be on before a type is chosen (so the picker shows) but must not persist as enabled without one.
     const data = this.getData();
 
     this.#saving.setValue(true);
@@ -166,8 +142,6 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
     return crypto.randomUUID();
   }
 
-  // ── Public API ────────────────────────────────────────────────────────────
-
   setEnabled(enabled: boolean): void {
     this.#enabled.setValue(enabled);
     this.#markDirty();
@@ -186,10 +160,7 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
     this.#markDirty();
   }
 
-  /**
-   * Add a fresh blank row. Optionally pre-fill `jsonLdTerm` (e.g. from the
-   * schema properties reference panel).
-   */
+  /** Adds a blank row, optionally pre-filled with `jsonLdTerm`. */
   addMapping(
     partial: Partial<Pick<JsonLdPropertyMapping, "propertyAlias" | "jsonLdTerm">> = {},
   ): void {
@@ -202,7 +173,6 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
     this.#markDirty();
   }
 
-  /** Update an existing row in-place, matched by `id`. */
   upsertMapping(mapping: JsonLdPropertyMapping): void {
     const existing = this.#mappings.value ?? [];
     const idx = existing.findIndex((m) => m.id === mapping.id);
@@ -218,20 +188,17 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
     this.#markDirty();
   }
 
-  /** Remove a mapping row by its UUID. */
   removeMapping(id: string): void {
     const updated = (this.#mappings.value ?? []).filter((m) => m.id !== id);
     this.#mappings.setValue(updated);
     this.#markDirty();
   }
 
-  /** Clear all mappings for the current content type. */
   clearMappings(): void {
     this.#mappings.setValue([]);
     this.#markDirty();
   }
 
-  /** Return the full data object for the current content type. */
   getData(): any {
     const alias = this.#contentTypeAlias.value;
     if (!alias) return undefined;

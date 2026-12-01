@@ -2,10 +2,7 @@ import { css, customElement, html, property, when } from "@umbraco-cms/backoffic
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import type { JsonLdValidationResult } from "../json-ld-validate.js";
 
-/**
- * Small status line shown with a JSON-LD preview: "Valid", "Valid, N warnings"
- * or "Not valid, N issues", with the individual messages listed underneath.
- */
+/** Status line for a JSON-LD preview ("Valid", "Valid, N warnings", "Not valid, N issues") with messages listed below. */
 @customElement("json-ld-validation-status")
 export class JsonLdValidationStatusElement extends UmbLitElement {
   @property({ attribute: false })
@@ -33,10 +30,6 @@ export class JsonLdValidationStatusElement extends UmbLitElement {
           ${warnings.map((m) => html`<li class="warning">${m}</li>`)}
         </ul>
       `)}
-      <p class="note">
-        Checked against Schema.Map's schema.org definitions. For a full check, paste the page's
-        output into <a href="https://validator.schema.org/" target="_blank" rel="noopener">validator.schema.org</a>.
-      </p>
     `;
   }
 
@@ -47,7 +40,6 @@ export class JsonLdValidationStatusElement extends UmbLitElement {
     .warning { color: var(--uui-color-warning-standalone); }
     .invalid { color: var(--uui-color-danger-standalone); }
     .messages { margin: var(--uui-size-space-2) 0 0; padding-left: var(--uui-size-space-6); }
-    .note { margin: var(--uui-size-space-2) 0 0; font-size: 0.85em; color: var(--uui-color-text-alt); }
   `;
 }
 

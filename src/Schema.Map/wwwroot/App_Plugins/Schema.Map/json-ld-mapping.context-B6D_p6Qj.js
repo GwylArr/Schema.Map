@@ -2,18 +2,17 @@ import { UmbControllerBase as c } from "@umbraco-cms/backoffice/class-api";
 import { UmbStringState as r, UmbBooleanState as d, UmbArrayState as m, UmbObjectState as l } from "@umbraco-cms/backoffice/observable-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT as y } from "@umbraco-cms/backoffice/document";
 import { umbHttpClient as h } from "@umbraco-cms/backoffice/http-client";
-import { J as f, h as u } from "./bundle.manifests-BQ4x4ME7.js";
+import { J as f, h as u } from "./bundle.manifests-CRlZr-oQ.js";
 const v = "schema-map:mappings:", o = "/umbraco/Schema.Map/api/v1/mappings", b = "/umbraco/Schema.Map/api/v1/doctype-defaults";
 class U extends c {
-  // ── Construction ──────────────────────────────────────────────────────────
   constructor(e) {
-    super(e), this.#t = new r(void 0), this.documentUnique = this.#t.asObservable(), this.#s = new d(!1), this.enabled = this.#s.asObservable(), this.#a = new r(""), this.schemaType = this.#a.asObservable(), this.#e = new m([], (t) => t.id), this.mappings = this.#e.asObservable(), this.#i = new r("none"), this.source = this.#i.asObservable(), this.#h = new l(void 0), this.defaultData = this.#h.asObservable(), this.#u = new r(""), this.contentTypeName = this.#u.asObservable(), this.#n = new r(void 0), this.resetError = this.#n.asObservable(), this.#p = new l([]), this.propertyTypes = this.#p.asObservable(), this.#l = 0, this.provideContext(f, this), this.consumeContext(y, async (t) => {
+    super(e), this.#t = new r(void 0), this.documentUnique = this.#t.asObservable(), this.#s = new d(!1), this.enabled = this.#s.asObservable(), this.#a = new r(""), this.schemaType = this.#a.asObservable(), this.#e = new m([], (t) => t.id), this.mappings = this.#e.asObservable(), this.#i = new r("none"), this.source = this.#i.asObservable(), this.#h = new l(void 0), this.defaultData = this.#h.asObservable(), this.#l = new r(""), this.contentTypeName = this.#l.asObservable(), this.#n = new r(void 0), this.resetError = this.#n.asObservable(), this.#u = new l([]), this.propertyTypes = this.#u.asObservable(), this.#p = 0, this.provideContext(f, this), this.consumeContext(y, async (t) => {
       t && (this.observe(t.unique, (s) => {
         s && (this.#t.setValue(s), this.#y());
       }, "_documentUnique"), this.observe(t.structure.ownerContentType, (s) => {
-        s && (this.#d = s.alias, this.#u.setValue(s.name ?? s.alias), this.#y());
+        s && (this.#d = s.alias, this.#l.setValue(s.name ?? s.alias), this.#y());
       }, "_ownerContentType"), this.observe(t.structure.contentTypeProperties, (s) => {
-        this.#p.setValue([...s ?? []]);
+        this.#u.setValue([...s ?? []]);
       }, "_contentTypeProperties"));
     });
   }
@@ -23,35 +22,29 @@ class U extends c {
   #e;
   #i;
   #h;
-  #u;
+  #l;
   #n;
-  #p;
-  // ── Persistence ───────────────────────────────────────────────────────────
+  #u;
   #d;
   #m;
-  #l;
+  #p;
   destroy() {
-    this.#l++, super.destroy();
+    super.destroy();
   }
   /** Loads once both the document key and its content type alias are known. */
   #y() {
     const e = this.#t.value, t = this.#d, s = `${e}|${t}`;
     if (!e || !t || this.#m === s) return;
     this.#m = s;
-    const a = ++this.#l;
+    const a = ++this.#p;
     this.#s.setValue(!1), this.#a.setValue(""), this.#e.setValue([]), this.#i.setValue("none"), this.#h.setValue(void 0), this.#b(e, t, a).catch(console.error);
   }
   /**
-   * Resolution order:
-   *  1. A saved per-document record is an explicit override and always wins.
-   *  2. Otherwise seed the tab from the content type's default (enabled flag,
-   *     schema type, mappings). Nothing is saved until the editor changes
-   *     something, so later edits to the default still reach untouched pages.
-   *  3. localStorage is only used when the server can't be reached; a 204
-   *     ("no override") must not be masked by a stale local copy.
+   * Saved per-document record wins; otherwise seed from the content type default without saving, so later default edits still reach untouched pages.
+   * localStorage is only for an unreachable server: a 204 must not be masked by a stale copy.
    */
   async #b(e, t, s) {
-    const a = () => s !== this.#l, p = await this.#V(t);
+    const a = () => s !== this.#p, p = await this.#V(t);
     if (!a()) {
       this.#h.setValue(p);
       try {
@@ -139,17 +132,13 @@ class U extends c {
   #v() {
     return crypto.randomUUID();
   }
-  // ── Public API ────────────────────────────────────────────────────────────
   setEnabled(e) {
     this.#s.setValue(e), this.#r();
   }
   setSchemaType(e) {
     this.#a.setValue(e), this.#r();
   }
-  /**
-   * Add a fresh blank row. Optionally pre-fill `jsonLdTerm` (e.g. from the
-   * schema properties reference panel).
-   */
+  /** Adds a blank row, optionally pre-filled with `jsonLdTerm`. */
   addMapping(e = {}) {
     const t = {
       id: this.#v(),
@@ -158,7 +147,6 @@ class U extends c {
     };
     this.#e.appendOne(t), this.#r();
   }
-  /** Update an existing row in-place, matched by `id`. */
   upsertMapping(e) {
     const t = this.#e.value ?? [], s = t.findIndex((a) => a.id === e.id);
     if (s >= 0) {
@@ -168,16 +156,13 @@ class U extends c {
       this.#e.appendOne(e);
     this.#r();
   }
-  /** Remove a mapping row by its UUID. */
   removeMapping(e) {
     const t = (this.#e.value ?? []).filter((s) => s.id !== e);
     this.#e.setValue(t), this.#r();
   }
-  /** Clear all mappings for the current document. */
   clearMappings() {
     this.#e.setValue([]), this.#r();
   }
-  /** Return the full data object for the current document. */
   getData() {
     const e = this.#t.value;
     if (e)
@@ -193,4 +178,4 @@ export {
   U as JsonLdMappingWorkspaceViewContext,
   U as api
 };
-//# sourceMappingURL=json-ld-mapping.context-qmQJzOzS.js.map
+//# sourceMappingURL=json-ld-mapping.context-B6D_p6Qj.js.map

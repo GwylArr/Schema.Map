@@ -6,16 +6,8 @@ import {
 } from "./types.js";
 
 /**
- * Builds an illustrative JSON-LD object for a schema type from the property
- * definitions and the current mappings:
- *  - mapped terms show the real value from `sampleValues` (read from the first
- *    published node of the content type) and fall back to `{{propertyAlias}}`
- *    when there isn't one
- *  - date terms (datePublished, dateModified…) with no real value show the
- *    current date/time
- *  - unmapped required terms show placeholder text so the shape of a valid
- *    document is still visible
- *  - unmapped optional terms are left out
+ * Builds an illustrative JSON-LD object: mapped terms show real values from `sampleValues` (else `{{propertyAlias}}`),
+ * unmapped dates show the current time, unmapped required terms show placeholders, unmapped optional terms are omitted.
  */
 export function buildExampleJsonLd(
   schemaType: string,
@@ -56,6 +48,12 @@ function buildNode(
     // A required child only counts as required if its container is too.
     const required = parentRequired && p.required;
 
+    if (p.subType && mapped.get(term)?.startsWith("@ref:")) {
+      // Linked to another page's schema: only a reference is output here.
+      node[p.term] = { "@id": `{{link to ${p.subType} page}}` };
+      continue;
+    }
+
     if (p.subType) {
       const child = buildNode(SCHEMA_SUB_TYPES[p.subType] ?? [], term, required, mapped, sampleValues, hasSample);
       if (Object.keys(child).length > 0) {
@@ -84,7 +82,6 @@ function buildNode(
   return node;
 }
 
-/** Illustrative nodes for sitewide schemas. */
 const SITEWIDE_EXAMPLES: Record<string, Record<string, unknown>> = {
   BreadcrumbList: {
     "@type": "BreadcrumbList",
@@ -95,11 +92,7 @@ const SITEWIDE_EXAMPLES: Record<string, Record<string, unknown>> = {
   },
 };
 
-/**
- * Like {@link buildExampleJsonLd}, but when sitewide schemas are included the
- * result is a single `@graph` document containing the primary schema followed by
- * each additional one.
- */
+/** Like {@link buildExampleJsonLd}, but returns a single `@graph` when sitewide schemas are included. */
 export function buildExampleDocument(
   schemaType: string,
   mappings: JsonLdPropertyMapping[],

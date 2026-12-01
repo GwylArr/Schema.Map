@@ -3,15 +3,14 @@ import { UmbLitElement as W } from "@umbraco-cms/backoffice/lit-element";
 import { j as P } from "./json-ld-dashboard-selection.store-DY3sNKc4.js";
 import { UUITextStyles as Q } from "@umbraco-cms/backoffice/external/uui";
 import { umbHttpClient as V } from "@umbraco-cms/backoffice/http-client";
-import { b as Ce, h as ke, a as Z, S as ee, c as Pe } from "./bundle.manifests-BQ4x4ME7.js";
+import { b as Me, h as ke, a as Z, S as ee, c as Pe } from "./bundle.manifests-CRlZr-oQ.js";
 import { UmbControllerBase as je } from "@umbraco-cms/backoffice/class-api";
 import { UmbStringState as j, UmbBooleanState as N, UmbArrayState as q, UmbObjectState as Ne } from "@umbraco-cms/backoffice/observable-api";
-import { b as Ve, v as Je } from "./schema-mapping-grid.element-BGjZJ-Py.js";
+import { b as Ve, v as Je } from "./schema-mapping-grid.element-BesU0qlk.js";
 const Be = "schema-map:doctype-defaults:", G = "/umbraco/Schema.Map/api/v1/doctype-defaults";
 class Ie extends je {
-  // ── Construction ──────────────────────────────────────────────────────────
   constructor(t, s) {
-    super(t), this.#o = new j(void 0), this.contentTypeAlias = this.#o.asObservable(), this.#n = new N(!1), this.enabled = this.#n.asObservable(), this.#s = new j(""), this.schemaType = this.#s.asObservable(), this.#a = new q([], (a) => a), this.additionalSchemas = this.#a.asObservable(), this.#e = new q([], (a) => a.id), this.mappings = this.#e.asObservable(), this.#i = new j(void 0), this.saveError = this.#i.asObservable(), this.#p = new N(!1), this.dirty = this.#p.asObservable(), this.#r = new N(!1), this.saving = this.#r.asObservable(), this.#c = new Ne([]), this.propertyTypes = this.#c.asObservable(), this.provideContext(Ce, this), this.#o.setValue(s), this.#d(s).catch(console.error);
+    super(t), this.#o = new j(void 0), this.contentTypeAlias = this.#o.asObservable(), this.#n = new N(!1), this.enabled = this.#n.asObservable(), this.#s = new j(""), this.schemaType = this.#s.asObservable(), this.#a = new q([], (a) => a), this.additionalSchemas = this.#a.asObservable(), this.#e = new q([], (a) => a.id), this.mappings = this.#e.asObservable(), this.#i = new j(void 0), this.saveError = this.#i.asObservable(), this.#p = new N(!1), this.dirty = this.#p.asObservable(), this.#r = new N(!1), this.saving = this.#r.asObservable(), this.#c = new Ne([]), this.propertyTypes = this.#c.asObservable(), this.provideContext(Me, this), this.#o.setValue(s), this.#d(s).catch(console.error);
   }
   #o;
   #n;
@@ -22,7 +21,6 @@ class Ie extends je {
   #p;
   #r;
   #c;
-  // ── Persistence ───────────────────────────────────────────────────────────
   async #d(t) {
     try {
       const { data: s, response: a } = await V.get({
@@ -78,7 +76,6 @@ class Ie extends je {
   #h() {
     return crypto.randomUUID();
   }
-  // ── Public API ────────────────────────────────────────────────────────────
   setEnabled(t) {
     this.#n.setValue(t), this.#t();
   }
@@ -90,10 +87,7 @@ class Ie extends je {
     const a = this.#a.value ?? [], i = s ? [...a.filter((o) => o !== t), t] : a.filter((o) => o !== t);
     this.#a.setValue(i), this.#t();
   }
-  /**
-   * Add a fresh blank row. Optionally pre-fill `jsonLdTerm` (e.g. from the
-   * schema properties reference panel).
-   */
+  /** Adds a blank row, optionally pre-filled with `jsonLdTerm`. */
   addMapping(t = {}) {
     const s = {
       id: this.#h(),
@@ -102,7 +96,6 @@ class Ie extends je {
     };
     this.#e.appendOne(s), this.#t();
   }
-  /** Update an existing row in-place, matched by `id`. */
   upsertMapping(t) {
     const s = this.#e.value ?? [], a = s.findIndex((i) => i.id === t.id);
     if (a >= 0) {
@@ -112,16 +105,13 @@ class Ie extends je {
       this.#e.appendOne(t);
     this.#t();
   }
-  /** Remove a mapping row by its UUID. */
   removeMapping(t) {
     const s = (this.#e.value ?? []).filter((a) => a.id !== t);
     this.#e.setValue(s), this.#t();
   }
-  /** Clear all mappings for the current content type. */
   clearMappings() {
     this.#e.setValue([]), this.#t();
   }
-  /** Return the full data object for the current content type. */
   getData() {
     const t = this.#o.value;
     if (t)
@@ -169,6 +159,8 @@ function We(e, t, s) {
   }
   const u = [
     ["url", "@url", "Page URL", 0.9],
+    ["name", "@name", "Node name", 0.5],
+    ["headline", "@name", "Node name", 0.5],
     ["datePublished", "@createDate", "Created date", 0.6],
     ["dateModified", "@updateDate", "Updated date", 0.6]
   ];
@@ -363,17 +355,17 @@ var He = Object.defineProperty, qe = Object.getOwnPropertyDescriptor, pe = (e) =
   for (var i = a > 1 ? void 0 : a ? qe(t, s) : t, o = e.length - 1, u; o >= 0; o--)
     (u = e[o]) && (i = (a ? u(t, s, i) : u(i)) || i);
   return a && i && He(t, s, i), i;
-}, Y = (e, t, s) => t.has(e) || pe("Cannot " + s), l = (e, t, s) => (Y(e, t, "read from private field"), s ? s.call(e) : t.get(e)), M = (e, t, s) => t.has(e) ? pe("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), D = (e, t, s, a) => (Y(e, t, "write to private field"), t.set(e, s), s), p = (e, t, s) => (Y(e, t, "access private method"), s), Ge = (e, t, s, a) => ({
+}, Y = (e, t, s) => t.has(e) || pe("Cannot " + s), l = (e, t, s) => (Y(e, t, "read from private field"), s ? s.call(e) : t.get(e)), z = (e, t, s) => t.has(e) ? pe("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), D = (e, t, s, a) => (Y(e, t, "write to private field"), t.set(e, s), s), p = (e, t, s) => (Y(e, t, "access private method"), s), Ge = (e, t, s, a) => ({
   set _(i) {
     D(e, t, i);
   },
   get _() {
     return l(e, t, a);
   }
-}), c, O, E, r, le, ce, ue, he, de, me, fe, ye, ge, ve, z, be, _e, Te, $e, xe, Se, we, Ae, Ee, De, Oe, Le, Me, F, ze;
+}), c, O, E, r, le, ce, ue, he, de, me, fe, ye, ge, ve, C, be, _e, Te, $e, xe, Se, we, Ae, Ee, De, Oe, Le, ze, F, Ce;
 let m = class extends W {
   constructor() {
-    super(...arguments), M(this, r), M(this, c), this._contentTypeAlias = "", this._dirty = !1, this._typeError = !1, this._saving = !1, this._enabled = !1, this._schemaType = "", this._additionalSchemas = [], this._mappings = [], this._propertyTypes = [], this._sampleValues = {}, M(this, O), M(this, E, 0), this._activeTab = "basic";
+    super(...arguments), z(this, r), z(this, c), this._contentTypeAlias = "", this._dirty = !1, this._typeError = !1, this._saving = !1, this._enabled = !1, this._schemaType = "", this._additionalSchemas = [], this._mappings = [], this._propertyTypes = [], this._sampleValues = {}, z(this, O), z(this, E, 0), this._activeTab = "basic";
   }
   set contentTypeAlias(e) {
     e !== this._contentTypeAlias && (this._contentTypeAlias = e, p(this, r, le).call(this));
@@ -390,7 +382,6 @@ let m = class extends W {
   disconnectedCallback() {
     super.disconnectedCallback(), clearTimeout(l(this, O)), l(this, c)?.destroy(), D(this, c, void 0);
   }
-  // ── Render ───────────────────────────────────────────────────────────────
   render() {
     return this._contentTypeAlias ? n`
       <umb-body-layout headline="JSON-LD Mapping Defaults">
@@ -486,7 +477,7 @@ ge = function(e) {
 ve = function() {
   confirm("Clear all JSON-LD mappings for this content type?") && l(this, c)?.clearMappings();
 };
-z = function(e) {
+C = function(e) {
   this._activeTab = e;
 };
 be = function() {
@@ -494,7 +485,7 @@ be = function() {
       <div class="tab-navigation">
         <button
           class="tab-button ${this._activeTab === "basic" ? "active" : ""}"
-          @click=${() => p(this, r, z).call(this, "basic")}
+          @click=${() => p(this, r, C).call(this, "basic")}
         >
           Basic Settings
         </button>
@@ -503,13 +494,13 @@ be = function() {
     () => n`
             <button
               class="tab-button ${this._activeTab === "auto-mapping" ? "active" : ""}"
-              @click=${() => p(this, r, z).call(this, "auto-mapping")}
+              @click=${() => p(this, r, C).call(this, "auto-mapping")}
             >
               Auto-Mapping
             </button>
             <button
               class="tab-button ${this._activeTab === "manual" ? "active" : ""}"
-              @click=${() => p(this, r, z).call(this, "manual")}
+              @click=${() => p(this, r, C).call(this, "manual")}
             >
               Manual Mappings
             </button>
@@ -614,7 +605,7 @@ we = function() {
 };
 Ae = function() {
   return n`
-      ${p(this, r, ze).call(this)}
+      ${p(this, r, Ce).call(this)}
     `;
 };
 Ee = function() {
@@ -675,7 +666,7 @@ Le = function() {
   };
   return t(ee[this._schemaType] ?? [], ""), e;
 };
-Me = function(e, t) {
+ze = function(e, t) {
   const s = p(this, r, Oe).call(this, e);
   if (!t) {
     s && l(this, c)?.removeMapping(s.id);
@@ -684,9 +675,9 @@ Me = function(e, t) {
   s ? l(this, c)?.upsertMapping({ ...s, propertyAlias: t }) : l(this, c)?.addMapping({ jsonLdTerm: e, propertyAlias: t });
 };
 F = function(e) {
-  p(this, r, Me).call(this, e.detail.term, e.detail.alias);
+  p(this, r, ze).call(this, e.detail.term, e.detail.alias);
 };
-ze = function() {
+Ce = function() {
   const e = l(this, r, Le), t = l(this, r, he).filter((s) => !e.has(s.jsonLdTerm));
   return n`
       <uui-box headline="${this._schemaType ? `${this._schemaType} Properties` : "Property Mappings"}">
@@ -860,8 +851,6 @@ m.styles = [
 
       .other-heading { margin: var(--uui-size-space-5) 0 var(--uui-size-space-2); }
 
-      /* ── Mapping table ── */
-
       .mapping-table {
         width: 100%;
         margin-bottom: var(--uui-size-space-4);
@@ -883,8 +872,6 @@ m.styles = [
       }
 
       uui-table-head-cell:last-child { width: 48px; }
-
-      /* ── Tab Navigation ── */
 
       .tab-navigation {
         display: flex;
@@ -976,7 +963,7 @@ y([
 m = y([
   U("doctype-defaults-panel")
 ], m);
-var Ke = Object.defineProperty, Xe = Object.getOwnPropertyDescriptor, C = (e, t, s, a) => {
+var Ke = Object.defineProperty, Xe = Object.getOwnPropertyDescriptor, M = (e, t, s, a) => {
   for (var i = a > 1 ? void 0 : a ? Xe(t, s) : t, o = e.length - 1, u; o >= 0; o--)
     (u = e[o]) && (i = (a ? u(t, s, i) : u(i)) || i);
   return a && i && Ke(t, s, i), i;
@@ -994,7 +981,6 @@ let x = class extends W {
   get _selected() {
     return this._contentTypes.find((e) => e.alias === this._selectedAlias);
   }
-  // ── Render ───────────────────────────────────────────────────────────────
   render() {
     return this._loadingState === "idle" && this._selected ? n`
         <doctype-defaults-panel
@@ -1054,16 +1040,16 @@ x.styles = I`
       font-style: italic;
     }
   `;
-C([
+M([
   h()
 ], x.prototype, "_contentTypes", 2);
-C([
+M([
   h()
 ], x.prototype, "_selectedAlias", 2);
-C([
+M([
   h()
 ], x.prototype, "_loadingState", 2);
-x = C([
+x = M([
   U("json-ld-mapping-dashboard")
 ], x);
 const rt = x;
@@ -1071,4 +1057,4 @@ export {
   x as JsonLdMappingDashboardElement,
   rt as default
 };
-//# sourceMappingURL=json-ld-mapping-dashboard.element-BOLZdOZ0.js.map
+//# sourceMappingURL=json-ld-mapping-dashboard.element-2jhc5Pq-.js.map

@@ -27,7 +27,6 @@ const SYNONYMS: Record<string, string[]> = {
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-/** Leaf terms (dot-paths for nested ones) for a schema type. */
 function leafTerms(schemaType: string): string[] {
   const out: string[] = [];
   const walk = (props: SchemaProperty[], prefix: string) => {
@@ -41,11 +40,7 @@ function leafTerms(schemaType: string): string[] {
   return out;
 }
 
-/**
- * Heuristic name-based suggestions: for each property, the best-scoring schema
- * term (exact name, known synonym, then partial match). Suppressed aliases are
- * skipped, and each term is suggested at most once (highest confidence wins).
- */
+/** Best-scoring term per property (exact name, synonym, partial); suppressed aliases skipped, each term suggested once (highest confidence). */
 export function suggestMappings(
   schemaType: string,
   properties: { alias: string; name: string }[],
@@ -78,6 +73,8 @@ export function suggestMappings(
   // Built-in fallbacks, only where no property of the document type matched.
   const builtIns: [term: string, alias: string, name: string, confidence: number][] = [
     ["url",           "@url",        "Page URL",     0.9],
+    ["name",          "@name",       "Node name",    0.5],
+    ["headline",      "@name",       "Node name",    0.5],
     ["datePublished", "@createDate", "Created date", 0.6],
     ["dateModified",  "@updateDate", "Updated date", 0.6],
   ];
