@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Schema.Map.Models;
@@ -18,14 +19,17 @@ public sealed class SchemaMapService : ISchemaMapService
     private readonly IPublishedContentCache _contentCache;
     private readonly IDocumentNavigationQueryService _navigation;
     private readonly IPublishedContentStatusFilteringService _statusFilter;
+    private readonly ILanguageService _languageService;
 
     public SchemaMapService(
         IMappingStore store,
         IDoctypeDefaultStore doctypeDefaultStore,
         IPublishedContentCache contentCache,
         IDocumentNavigationQueryService navigation,
-        IPublishedContentStatusFilteringService statusFilter)
+        IPublishedContentStatusFilteringService statusFilter,
+        ILanguageService languageService)
     {
+        _languageService = languageService;
         _contentCache = contentCache;
         _navigation = navigation;
         _statusFilter = statusFilter;
@@ -231,7 +235,20 @@ public sealed class SchemaMapService : ISchemaMapService
         return string.IsNullOrWhiteSpace(url) || url == "#" ? null : url;
     }
 
-    private static Dictionary<string, string> ResolveValues(
+    /// <summary>The page's culture code (e.g. "en-GB"): the request culture for variant content, otherwise the default language.</summary>
+    private string? CultureCode(IPublishedContent content)
+    {
+        if (content.Cultures.Count > 0)
+        {
+            var current = CultureInfo.CurrentUICulture.Name;
+            return content.Cultures.Keys.FirstOrDefault(k => string.Equals(k, current, StringComparison.OrdinalIgnoreCase))
+                   ?? content.Cultures.Keys.First();
+        }
+        // The language list is cached in memory, so blocking here is cheap.
+        return _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
+    }
+
+    private Dictionary<string, string> ResolveValues(
         IPublishedContent content,
         IEnumerable<JsonLdPropertyMapping> mappings)
     {
@@ -310,6 +327,11 @@ public sealed class SchemaMapService : ISchemaMapService
         // The page's own URL is filled in automatically unless "url" was mapped to something.
         if (!result.ContainsKey("url") && PageUrl(content) is { } url)
             result["url"] = url;
+
+        // The language is always the page's culture and can't be mapped; it only applies to types with an inLanguage property.
+        result.Remove("inLanguage");
+        if (CultureCode(content) is { } culture)
+            result["inLanguage"] = culture;
 
         return result;
     }

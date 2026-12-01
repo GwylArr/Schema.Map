@@ -10,12 +10,12 @@
     },
     {
       "id": "187ffbd2-9dab-428a-9105-3c3f39f07b61",
-      "propertyAlias": "",
+      "propertyAlias": "@name",
       "jsonLdTerm": "name"
     },
     {
       "id": "841ed349-55b4-4e99-bb41-9b19907695a4",
-      "propertyAlias": "",
+      "propertyAlias": "@url",
       "jsonLdTerm": "url"
     },
     {

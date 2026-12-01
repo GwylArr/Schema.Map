@@ -1,5 +1,5 @@
-import { a as I, S as j, d as ce, i as B, e as J, f as ue } from "./bundle.manifests-DlZ7ozCm.js";
-import { css as P, property as h, customElement as L, html as c, when as b, state as M, repeat as N } from "@umbraco-cms/backoffice/external/lit";
+import { a as I, S as j, d as ce, i as B, e as J, f as ue } from "./bundle.manifests-BktxVuE5.js";
+import { css as L, property as h, customElement as P, html as c, when as f, state as M, repeat as N } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement as A } from "@umbraco-cms/backoffice/lit-element";
 import { UUITextStyles as de } from "@umbraco-cms/backoffice/external/uui";
 import { umbHttpClient as me } from "@umbraco-cms/backoffice/http-client";
@@ -13,22 +13,22 @@ function he(e, t, s = {}, a = !1) {
     ...H(j[e] ?? [], "", !0, i, s, a)
   };
 }
-const fe = "⚠ Missing required value", ge = (e) => /date/i.test(e);
+const ge = "⚠ Missing required value", fe = (e) => /date/i.test(e);
 function H(e, t, s, a, i, r) {
   const o = {};
   for (const l of e) {
-    const d = t ? `${t}.${l.term}` : l.term, $ = s && l.required;
-    if (l.subType && a.get(d)?.startsWith("@ref:")) {
+    const u = t ? `${t}.${l.term}` : l.term, b = s && l.required;
+    if (l.subType && a.get(u)?.startsWith("@ref:")) {
       o[l.term] = { "@id": `{{link to ${l.subType} page}}` };
       continue;
     }
     if (l.subType) {
-      const p = H(I[l.subType] ?? [], d, $, a, i, r);
+      const p = H(I[l.subType] ?? [], u, b, a, i, r);
       Object.keys(p).length > 0 && (o[l.term] = { "@type": l.subType, ...p });
       continue;
     }
-    const u = a.get(d), n = i[d];
-    n ? o[l.term] = n : d === "url" && !u ? o[l.term] = "{{page URL}}" : u && !r ? o[l.term] = ge(l.term) ? (/* @__PURE__ */ new Date()).toISOString() : `{{${u}}}` : $ && (o[l.term] = fe);
+    const d = a.get(u), n = i[u];
+    n ? o[l.term] = n : u === "url" && !d ? o[l.term] = "{{page URL}}" : u === "inLanguage" ? o[l.term] = "{{culture}}" : d && !r ? o[l.term] = fe(l.term) ? (/* @__PURE__ */ new Date()).toISOString() : `{{${d}}}` : b && (o[l.term] = ge);
   }
   return o;
 }
@@ -49,11 +49,11 @@ function Je(e, t, s, a, i = !1) {
     "@context": o,
     "@graph": [
       l,
-      ...a.map((d) => ve[d] ?? { "@type": d })
+      ...a.map((u) => ve[u] ?? { "@type": u })
     ]
   };
 }
-const ye = /^\d{4}-\d{2}-\d{2}/, _e = /^https?:\/\//i, $e = (e) => /date/i.test(e), be = (e) => e === "url" || e.endsWith(".url");
+const ye = /^\d{4}-\d{2}-\d{2}/, $e = /^https?:\/\//i, _e = (e) => /date/i.test(e), be = (e) => e === "url" || e.endsWith(".url");
 function G(e, t, s, a) {
   for (const i of e) {
     const r = t ? `${t}.${i.term}` : i.term, o = s && i.required;
@@ -65,21 +65,21 @@ function Ne(e, t, s = {}, a = !1, i = "the sample page") {
   if (!e) return { errors: r, warnings: o };
   const l = [];
   G(j[e] ?? [], "", !0, l);
-  const d = new Set(l.map((n) => n.term)), $ = new Set(l.filter((n) => n.required && !n.container).map((n) => n.term)), u = /* @__PURE__ */ new Map();
+  const u = new Set(l.map((n) => n.term)), b = new Set(l.filter((n) => n.required && !n.container).map((n) => n.term)), d = /* @__PURE__ */ new Map();
   for (const n of t)
-    n.jsonLdTerm && u.set(n.jsonLdTerm, [...u.get(n.jsonLdTerm) ?? [], n]);
+    n.jsonLdTerm && d.set(n.jsonLdTerm, [...d.get(n.jsonLdTerm) ?? [], n]);
   for (const n of l) {
     if (!n.required || n.container || n.term === "url") continue;
-    (u.get(n.term) ?? []).some((W) => W.propertyAlias) || r.push(`Required property "${n.term}" isn't mapped to a property.`);
+    (d.get(n.term) ?? []).some((W) => W.propertyAlias) || r.push(`Required property "${n.term}" isn't mapped to a property.`);
   }
-  for (const [n, p] of u) {
-    if (d.has(n) || o.push(`"${n}" isn't a known ${e} property.`), p.length > 1 && o.push(`"${n}" is mapped more than once.`), p.some((D) => D.propertyAlias?.startsWith("@ref:"))) continue;
+  for (const [n, p] of d) {
+    if (u.has(n) || o.push(`"${n}" isn't a known ${e} property.`), p.length > 1 && o.push(`"${n}" is mapped more than once.`), p.some((D) => D.propertyAlias?.startsWith("@ref:"))) continue;
     if (p.filter((D) => D.propertyAlias).length === 0) {
       o.push(`"${n}" has no property selected, so it won't appear in the output.`);
       continue;
     }
     const E = s[n];
-    a && (E ? $e(n) && !ye.test(E) ? o.push(`"${n}" should be an ISO 8601 date (e.g. 2026-11-27), but is "${E}".`) : be(n) && !_e.test(E) && o.push(`"${n}" should be an absolute URL (starting https://), but is "${E}".`) : $.has(n) ? r.push(`Required property "${n}" is empty on ${i}.`) : o.push(`"${n}" is mapped but has no value on ${i}, so it's left out.`));
+    a && (E ? _e(n) && !ye.test(E) ? o.push(`"${n}" should be an ISO 8601 date (e.g. 2026-11-27), but is "${E}".`) : be(n) && !$e.test(E) && o.push(`"${n}" should be an absolute URL (starting https://), but is "${E}".`) : b.has(n) ? r.push(`Required property "${n}" is empty on ${i}.`) : o.push(`"${n}" is mapped but has no value on ${i}, so it's left out.`));
   }
   return { errors: r, warnings: o };
 }
@@ -89,10 +89,10 @@ var we = Object.defineProperty, Te = Object.getOwnPropertyDescriptor, F = (e) =>
   for (var i = a > 1 ? void 0 : a ? Te(t, s) : t, r = e.length - 1, o; r >= 0; r--)
     (o = e[r]) && (i = (a ? o(t, s, i) : o(i)) || i);
   return a && i && we(t, s, i), i;
-}, Ee = (e, t, s) => t.has(e) || F("Cannot " + s), Ce = (e, t, s) => t.has(e) ? F("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), xe = (e, t, s) => (Ee(e, t, "access private method"), s), U, Y;
+}, Ee = (e, t, s) => t.has(e) || F("Cannot " + s), Ce = (e, t, s) => t.has(e) ? F("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), xe = (e, t, s) => (Ee(e, t, "access private method"), s), R, Y;
 let x = class extends A {
   constructor() {
-    super(...arguments), Ce(this, U), this.value = "";
+    super(...arguments), Ce(this, R), this.value = "";
   }
   render() {
     return c`
@@ -103,13 +103,13 @@ let x = class extends A {
       value: e.value,
       selected: e.value === this.value
     }))}
-        @change=${xe(this, U, Y)}
+        @change=${xe(this, R, Y)}
         placeholder="Select a schema.org type…"
       ></uui-select>
     `;
   }
 };
-U = /* @__PURE__ */ new WeakSet();
+R = /* @__PURE__ */ new WeakSet();
 Y = function(e) {
   const t = e.target;
   this.dispatchEvent(
@@ -121,7 +121,7 @@ Y = function(e) {
   );
 };
 x.styles = [
-  P`
+  L`
       :host {
         display: block;
       }
@@ -134,10 +134,10 @@ V([
   h({ type: String })
 ], x.prototype, "value", 2);
 x = V([
-  L("json-ld-type-picker")
+  P("json-ld-type-picker")
 ], x);
-var Se = Object.defineProperty, Pe = Object.getOwnPropertyDescriptor, X = (e, t, s, a) => {
-  for (var i = a > 1 ? void 0 : a ? Pe(t, s) : t, r = e.length - 1, o; r >= 0; r--)
+var Se = Object.defineProperty, Le = Object.getOwnPropertyDescriptor, X = (e, t, s, a) => {
+  for (var i = a > 1 ? void 0 : a ? Le(t, s) : t, r = e.length - 1, o; r >= 0; r--)
     (o = e[r]) && (i = (a ? o(t, s, i) : o(i)) || i);
   return a && i && Se(t, s, i), i;
 };
@@ -152,7 +152,7 @@ let S = class extends A {
         <uui-icon name=${i}></uui-icon>
         <strong>${r}</strong>
       </div>
-      ${b(e.length + t.length > 0, () => c`
+      ${f(e.length + t.length > 0, () => c`
         <ul class="messages">
           ${e.map((o) => c`<li class="invalid">${o}</li>`)}
           ${t.map((o) => c`<li class="warning">${o}</li>`)}
@@ -161,7 +161,7 @@ let S = class extends A {
     `;
   }
 };
-S.styles = P`
+S.styles = L`
     :host { display: block; margin-bottom: var(--uui-size-space-4); }
     .status { display: flex; align-items: center; gap: var(--uui-size-space-2); }
     .valid { color: var(--uui-color-positive-standalone); }
@@ -173,17 +173,17 @@ X([
   h({ attribute: !1 })
 ], S.prototype, "result", 2);
 S = X([
-  L("json-ld-validation-status")
+  P("json-ld-validation-status")
 ], S);
-var Le = Object.defineProperty, Me = Object.getOwnPropertyDescriptor, K = (e) => {
+var Pe = Object.defineProperty, Me = Object.getOwnPropertyDescriptor, K = (e) => {
   throw TypeError(e);
 }, _ = (e, t, s, a) => {
   for (var i = a > 1 ? void 0 : a ? Me(t, s) : t, r = e.length - 1, o; r >= 0; r--)
     (o = e[r]) && (i = (a ? o(t, s, i) : o(i)) || i);
-  return a && i && Le(t, s, i), i;
-}, Q = (e, t, s) => t.has(e) || K("Cannot " + s), Ae = (e, t, s) => (Q(e, t, "read from private field"), s ? s.call(e) : t.get(e)), Oe = (e, t, s) => t.has(e) ? K("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), g = (e, t, s) => (Q(e, t, "access private method"), s), m, Z, ee, te, se, k, ae, O;
+  return a && i && Pe(t, s, i), i;
+}, Q = (e, t, s) => t.has(e) || K("Cannot " + s), Ae = (e, t, s) => (Q(e, t, "read from private field"), s ? s.call(e) : t.get(e)), Oe = (e, t, s) => t.has(e) ? K("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), v = (e, t, s) => (Q(e, t, "access private method"), s), m, Z, ee, te, se, k, ae, O;
 const ie = "__custom__";
-let f = class extends A {
+let g = class extends A {
   constructor() {
     super(...arguments), Oe(this, m), this.availablePropertyTypes = [], this.schemaTerms = [], this.depth = 0, this.isContainer = !1, this._customMode = !1, this._customDraft = "";
   }
@@ -221,8 +221,8 @@ let f = class extends A {
               .value=${this.mapping.jsonLdTerm}
               list="terms-${this.mapping.id}"
               placeholder="e.g. name"
-              @change=${g(this, m, k)}
-              @input=${g(this, m, k)}
+              @change=${v(this, m, k)}
+              @input=${v(this, m, k)}
             ></uui-input>
           </div>
         </uui-table-cell>
@@ -234,18 +234,18 @@ let f = class extends A {
                 <uui-select
                   class="property-select"
                   .options=${s}
-                  @change=${g(this, m, ee)}
+                  @change=${v(this, m, ee)}
                 ></uui-select>
 
-                ${b(
+                ${f(
       this._customMode,
       () => c`
                     <uui-input
                       class="custom-alias-input"
                       .value=${this._customDraft}
                       placeholder="Custom value…"
-                      @input=${g(this, m, te)}
-                      @change=${g(this, m, se)}
+                      @input=${v(this, m, te)}
+                      @change=${v(this, m, se)}
                     ></uui-input>
                   `
     )}
@@ -260,7 +260,7 @@ let f = class extends A {
             color="danger"
             compact
             label="Remove mapping"
-            @click=${g(this, m, ae)}
+            @click=${v(this, m, ae)}
           >
             <uui-icon name="icon-trash"></uui-icon>
           </uui-button>
@@ -280,17 +280,17 @@ ee = function(e) {
     this._customMode = !0, this._customDraft = "";
     return;
   }
-  this._customMode = !1, t && g(this, m, O).call(this, { ...this.mapping, propertyAlias: t });
+  this._customMode = !1, t && v(this, m, O).call(this, { ...this.mapping, propertyAlias: t });
 };
 te = function(e) {
   this._customDraft = e.target.value;
 };
 se = function(e) {
   const t = e.target.value.trim();
-  t && g(this, m, O).call(this, { ...this.mapping, propertyAlias: t });
+  t && v(this, m, O).call(this, { ...this.mapping, propertyAlias: t });
 };
 k = function(e) {
-  g(this, m, O).call(this, { ...this.mapping, jsonLdTerm: e.target.value });
+  v(this, m, O).call(this, { ...this.mapping, jsonLdTerm: e.target.value });
 };
 ae = function() {
   this.dispatchEvent(
@@ -310,8 +310,8 @@ O = function(e) {
     })
   );
 };
-f.styles = [
-  P`
+g.styles = [
+  L`
       :host {
         display: contents;
       }
@@ -360,49 +360,49 @@ f.styles = [
 ];
 _([
   h({ attribute: !1 })
-], f.prototype, "mapping", 2);
+], g.prototype, "mapping", 2);
 _([
   h({ attribute: !1 })
-], f.prototype, "availablePropertyTypes", 2);
+], g.prototype, "availablePropertyTypes", 2);
 _([
   h({ attribute: !1 })
-], f.prototype, "schemaTerms", 2);
+], g.prototype, "schemaTerms", 2);
 _([
   h({ type: Number })
-], f.prototype, "depth", 2);
+], g.prototype, "depth", 2);
 _([
   h({ type: Boolean })
-], f.prototype, "isContainer", 2);
+], g.prototype, "isContainer", 2);
 _([
   M()
-], f.prototype, "_customMode", 2);
+], g.prototype, "_customMode", 2);
 _([
   M()
-], f.prototype, "_customDraft", 2);
-f = _([
-  L("json-ld-mapping-row")
-], f);
+], g.prototype, "_customDraft", 2);
+g = _([
+  P("json-ld-mapping-row")
+], g);
 var ze = Object.defineProperty, De = Object.getOwnPropertyDescriptor, re = (e) => {
   throw TypeError(e);
 }, T = (e, t, s, a) => {
   for (var i = a > 1 ? void 0 : a ? De(t, s) : t, r = e.length - 1, o; r >= 0; r--)
     (o = e[r]) && (i = (a ? o(t, s, i) : o(i)) || i);
   return a && i && ze(t, s, i), i;
-}, Re = (e, t, s) => t.has(e) || re("Cannot " + s), Ue = (e, t, s) => t.has(e) ? re("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), w = (e, t, s) => (Re(e, t, "access private method"), s), v, z, oe, ne, q;
+}, Ue = (e, t, s) => t.has(e) || re("Cannot " + s), Re = (e, t, s) => t.has(e) ? re("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), w = (e, t, s) => (Ue(e, t, "access private method"), s), y, z, oe, ne, q;
 const le = "__custom__", C = "@ref:", pe = {
   Organization: "Organization,LocalBusiness",
   Person: "Person"
-}, R = /* @__PURE__ */ new Map();
+}, U = /* @__PURE__ */ new Map();
 function ke(e) {
-  let t = R.get(e);
+  let t = U.get(e);
   return t || (t = me.get({
     url: `/umbraco/Schema.Map/api/v1/references?types=${encodeURIComponent(e)}`,
     security: [{ type: "http", scheme: "bearer" }]
-  }).then(({ data: s, response: a }) => a.ok && Array.isArray(s) ? s : []).catch(() => []), R.set(e, t), setTimeout(() => R.delete(e), 3e4)), t;
+  }).then(({ data: s, response: a }) => a.ok && Array.isArray(s) ? s : []).catch(() => []), U.set(e, t), setTimeout(() => U.delete(e), 3e4)), t;
 }
-let y = class extends A {
+let $ = class extends A {
   constructor() {
-    super(...arguments), Ue(this, v), this.schemaType = "", this.mappings = [], this.propertyTypes = [], this.suggestions = {}, this._candidates = {}, this._customTerms = /* @__PURE__ */ new Set();
+    super(...arguments), Re(this, y), this.schemaType = "", this.mappings = [], this.propertyTypes = [], this.suggestions = {}, this._candidates = {}, this._customTerms = /* @__PURE__ */ new Set();
   }
   connectedCallback() {
     super.connectedCallback();
@@ -415,12 +415,12 @@ let y = class extends A {
     const e = j[this.schemaType] ?? [];
     return c`
       <div class="schema-props-grid">
-        ${N(e, (t) => t.term, (t) => w(this, v, q).call(this, t, 0, ""))}
+        ${N(e, (t) => t.term, (t) => w(this, y, q).call(this, t, 0, ""))}
       </div>
     `;
   }
 };
-v = /* @__PURE__ */ new WeakSet();
+y = /* @__PURE__ */ new WeakSet();
 z = function(e, t) {
   this.dispatchEvent(
     new CustomEvent("term-alias-change", {
@@ -437,7 +437,7 @@ oe = function(e, t) {
     return;
   }
   const a = new Set(this._customTerms);
-  a.delete(e), this._customTerms = a, w(this, v, z).call(this, e, s);
+  a.delete(e), this._customTerms = a, w(this, y, z).call(this, e, s);
 };
 ne = function(e, t, s) {
   const a = this._candidates[e.subType ?? ""] ?? [];
@@ -458,25 +458,25 @@ ne = function(e, t, s) {
         class="prop-select"
         label="Source for ${t}"
         .options=${i}
-        @change=${(r) => w(this, v, z).call(this, t, r.target.value)}
+        @change=${(r) => w(this, y, z).call(this, t, r.target.value)}
       ></uui-select>
-      ${b(s, () => c`<span class="suggested-badge">Output as an @id link; the page's schema is added to the graph</span>`)}
+      ${f(s, () => c`<span class="suggested-badge">Output as an @id link; the page's schema is added to the graph</span>`)}
     `;
 };
 q = function(e, t, s) {
-  const a = s ? `${s}.${e.term}` : e.term, i = e.subType ? I[e.subType] ?? [] : [], r = this.mappings.find((p) => p.jsonLdTerm === a)?.propertyAlias ?? "", o = r ? void 0 : this.suggestions[a], l = r || o?.propertyAlias || "", d = r.startsWith(C) ? r : "", $ = this.propertyTypes.some((p) => p.alias === l) || B(l), u = this._customTerms.has(a) || !!l && !$, n = [
-    { name: "Not mapped", value: "", selected: !l && !u },
+  const a = s ? `${s}.${e.term}` : e.term, i = e.subType ? I[e.subType] ?? [] : [], r = this.mappings.find((p) => p.jsonLdTerm === a)?.propertyAlias ?? "", o = r ? void 0 : this.suggestions[a], l = r || o?.propertyAlias || "", u = r.startsWith(C) ? r : "", b = this.propertyTypes.some((p) => p.alias === l) || B(l), d = this._customTerms.has(a) || !!l && !b, n = [
+    { name: "Not mapped", value: "", selected: !l && !d },
     ...this.propertyTypes.map((p) => ({
       name: `${p.name} (${p.alias})`,
       value: p.alias,
-      selected: p.alias === l && !u
+      selected: p.alias === l && !d
     })),
     ...J(a).map((p) => ({
       name: p.name,
       value: p.alias,
-      selected: p.alias === l && !u
+      selected: p.alias === l && !d
     })),
-    { name: "Custom…", value: le, selected: u }
+    { name: "Custom…", value: le, selected: d }
   ];
   return c`
       <div
@@ -494,22 +494,31 @@ q = function(e, t, s) {
           ${e.subType ? c`<span class="sub-type-badge">${e.subType}</span>` : ""}
         </div>
         <div class="schema-prop-actions">
-          ${e.subType ? w(this, v, ne).call(this, e, a, d) : c`
-                <uui-select
-                  class="prop-select"
-                  label="Property for ${a}"
-                  .options=${n}
-                  @change=${(p) => w(this, v, oe).call(this, a, p)}
-                ></uui-select>
-                ${b(
+          ${e.subType ? w(this, y, ne).call(this, e, a, u) : c`
+                ${f(
+    a !== "inLanguage",
+    () => c`
+                    <uui-select
+                      class="prop-select"
+                      label="Property for ${a}"
+                      .options=${n}
+                      @change=${(p) => w(this, y, oe).call(this, a, p)}
+                    ></uui-select>
+                  `
+  )}
+                ${f(
     !l && /\.(width|height)$/.test(a) && this.mappings.some((p) => p.jsonLdTerm === a.replace(/\.(width|height)$/, ".url") && p.propertyAlias),
     () => c`<span class="suggested-badge">Uses the image's size automatically</span>`
   )}
-                ${b(
+                ${f(
     a === "url" && !l,
     () => c`<span class="suggested-badge">Uses the page's URL automatically</span>`
   )}
-                ${b(
+                ${f(
+    a === "inLanguage",
+    () => c`<span class="suggested-badge">Uses the page's culture automatically</span>`
+  )}
+                ${f(
     o,
     () => c`
                     <span class="suggested-badge">
@@ -517,15 +526,15 @@ q = function(e, t, s) {
                     </span>
                   `
   )}
-                ${b(
-    u,
+                ${f(
+    d,
     () => c`
                     <uui-input
                       class="prop-custom"
-                      .value=${$ ? "" : l}
+                      .value=${b ? "" : l}
                       placeholder="Custom value…"
                       label="Custom value for ${a}"
-                      @change=${(p) => w(this, v, z).call(this, a, p.target.value.trim())}
+                      @change=${(p) => w(this, y, z).call(this, a, p.target.value.trim())}
                     ></uui-input>
                   `
   )}
@@ -533,12 +542,12 @@ q = function(e, t, s) {
         </div>
       </div>
 
-      ${N(d ? [] : i, (p) => `${a}.${p.term}`, (p) => w(this, v, q).call(this, p, t + 1, a))}
+      ${N(u ? [] : i, (p) => `${a}.${p.term}`, (p) => w(this, y, q).call(this, p, t + 1, a))}
     `;
 };
-y.styles = [
+$.styles = [
   de,
-  P`
+  L`
       :host { display: block; }
 
       .schema-props-grid {
@@ -617,27 +626,27 @@ y.styles = [
 ];
 T([
   h({ attribute: !1 })
-], y.prototype, "schemaType", 2);
+], $.prototype, "schemaType", 2);
 T([
   h({ attribute: !1 })
-], y.prototype, "mappings", 2);
+], $.prototype, "mappings", 2);
 T([
   h({ attribute: !1 })
-], y.prototype, "propertyTypes", 2);
+], $.prototype, "propertyTypes", 2);
 T([
   h({ attribute: !1 })
-], y.prototype, "suggestions", 2);
+], $.prototype, "suggestions", 2);
 T([
   M()
-], y.prototype, "_candidates", 2);
+], $.prototype, "_candidates", 2);
 T([
   M()
-], y.prototype, "_customTerms", 2);
-y = T([
-  L("schema-mapping-grid")
-], y);
+], $.prototype, "_customTerms", 2);
+$ = T([
+  P("schema-mapping-grid")
+], $);
 export {
   Je as b,
   Ne as v
 };
-//# sourceMappingURL=schema-mapping-grid.element-BPLTgVDO.js.map
+//# sourceMappingURL=schema-mapping-grid.element-CAXttEMl.js.map

@@ -69,6 +69,9 @@ function buildNode(
     } else if (term === "url" && !alias) {
       // Filled in automatically from the page's URL.
       node[p.term] = "{{page URL}}";
+    } else if (term === "inLanguage") {
+      // Filled in automatically from the page's culture.
+      node[p.term] = "{{culture}}";
     } else if (alias && !hasSample) {
       // No published page to read from, so we can't tell whether it will be empty.
       node[p.term] = isDateTerm(p.term) ? new Date().toISOString() : `{{${alias}}}`;

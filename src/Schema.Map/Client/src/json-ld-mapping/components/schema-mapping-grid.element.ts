@@ -187,12 +187,17 @@ export class SchemaMappingGridElement extends UmbLitElement {
           ${p.subType
             ? this.#renderContainerActions(p, term, savedRef)
             : html`
-                <uui-select
-                  class="prop-select"
-                  label="Property for ${term}"
-                  .options=${options}
-                  @change=${(e: Event) => this.#onSelectChange(term, e)}
-                ></uui-select>
+                ${when(
+                  term !== "inLanguage",
+                  () => html`
+                    <uui-select
+                      class="prop-select"
+                      label="Property for ${term}"
+                      .options=${options}
+                      @change=${(e: Event) => this.#onSelectChange(term, e)}
+                    ></uui-select>
+                  `,
+                )}
                 ${when(
                   !alias && /\.(width|height)$/.test(term) &&
                     this.mappings.some((m) => m.jsonLdTerm === term.replace(/\.(width|height)$/, ".url") && m.propertyAlias),
@@ -201,6 +206,10 @@ export class SchemaMappingGridElement extends UmbLitElement {
                 ${when(
                   term === "url" && !alias,
                   () => html`<span class="suggested-badge">Uses the page's URL automatically</span>`,
+                )}
+                ${when(
+                  term === "inLanguage",
+                  () => html`<span class="suggested-badge">Uses the page's culture automatically</span>`,
                 )}
                 ${when(
                   suggestion,

@@ -3,10 +3,10 @@ import { UmbLitElement as R } from "@umbraco-cms/backoffice/lit-element";
 import { j } from "./json-ld-dashboard-selection.store-DY3sNKc4.js";
 import { UUITextStyles as Z } from "@umbraco-cms/backoffice/external/uui";
 import { umbHttpClient as J } from "@umbraco-cms/backoffice/http-client";
-import { b as ke, h as Pe, a as ee, S as te, c as je } from "./bundle.manifests-DlZ7ozCm.js";
+import { b as ke, h as Pe, a as ee, S as te, c as je } from "./bundle.manifests-BktxVuE5.js";
 import { UmbControllerBase as Ve } from "@umbraco-cms/backoffice/class-api";
 import { UmbStringState as L, UmbBooleanState as V, UmbArrayState as N, UmbObjectState as Ne } from "@umbraco-cms/backoffice/observable-api";
-import { b as Je, v as Be } from "./schema-mapping-grid.element-BPLTgVDO.js";
+import { b as Je, v as Be } from "./schema-mapping-grid.element-CAXttEMl.js";
 const Ie = "schema-map:doctype-defaults:", K = "/umbraco/Schema.Map/api/v1/doctype-defaults";
 class Ue extends Ve {
   constructor(t, s) {
@@ -1084,4 +1084,4 @@ export {
   x as JsonLdMappingDashboardElement,
   pt as default
 };
-//# sourceMappingURL=json-ld-mapping-dashboard.element-0_jtShc4.js.map
+//# sourceMappingURL=json-ld-mapping-dashboard.element-Uoi4vsVC.js.map
