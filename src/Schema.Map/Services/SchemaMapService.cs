@@ -211,8 +211,8 @@ public sealed class SchemaMapService : ISchemaMapService
                 DateTime dt                             => dt.ToString("o"),
                 DateTimeOffset dto                      => dto.ToString("o"),
                 IEnumerable<string> list                => string.Join(", ", list),
-                IPublishedContent link                  => link.Url(),
-                IEnumerable<IPublishedContent> links    => links.FirstOrDefault()?.Url() ?? string.Empty,
+                IPublishedContent link                  => link.Url(mode: UrlMode.Absolute),
+                IEnumerable<IPublishedContent> links    => links.FirstOrDefault()?.Url(mode: UrlMode.Absolute) ?? string.Empty,
                 _                                       => raw.ToString() ?? string.Empty,
             };
 

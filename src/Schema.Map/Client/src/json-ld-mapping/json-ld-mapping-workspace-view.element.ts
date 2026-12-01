@@ -52,15 +52,15 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     this.consumeContext(JSON_LD_MAPPING_CONTEXT, (ctx) => {
       if (!ctx) return;
       this.#ctx = ctx;
-      this.observe(ctx.enabled,       (v) => { this._enabled      = v ?? false; });
-      this.observe(ctx.schemaType,    (v) => { this._schemaType   = v ?? ""; });
-      this.observe(ctx.mappings,      (v) => { this._mappings     = v ?? []; this.#scheduleSampleFetch(); });
-      this.observe(ctx.documentUnique, (v) => { this._documentUnique = v; this.#scheduleSampleFetch(); });
-      this.observe(ctx.source,          (v) => { this._source          = (v as typeof this._source) ?? "none"; });
-      this.observe(ctx.defaultData,     (v) => { this._default         = v; });
-      this.observe(ctx.contentTypeName, (v) => { this._contentTypeName = v ?? ""; });
-      this.observe(ctx.resetError,      (v) => { this._resetError      = v; });
-      this.observe(ctx.propertyTypes, (v) => { this._propertyTypes = v ?? []; });
+      this.observe(ctx.enabled,       (v) => { this._enabled      = v ?? false; }, "_enabled");
+      this.observe(ctx.schemaType,    (v) => { this._schemaType   = v ?? ""; }, "_schemaType");
+      this.observe(ctx.mappings,      (v) => { this._mappings     = v ?? []; this.#scheduleSampleFetch(); }, "_mappings");
+      this.observe(ctx.documentUnique, (v) => { this._documentUnique = v; this.#scheduleSampleFetch(); }, "_documentUnique");
+      this.observe(ctx.source,          (v) => { this._source          = (v as typeof this._source) ?? "none"; }, "_source");
+      this.observe(ctx.defaultData,     (v) => { this._default         = v; }, "_defaultData");
+      this.observe(ctx.contentTypeName, (v) => { this._contentTypeName = v ?? ""; }, "_contentTypeName");
+      this.observe(ctx.resetError,      (v) => { this._resetError      = v; }, "_resetError");
+      this.observe(ctx.propertyTypes, (v) => { this._propertyTypes = v ?? []; }, "_propertyTypes");
     });
   }
 

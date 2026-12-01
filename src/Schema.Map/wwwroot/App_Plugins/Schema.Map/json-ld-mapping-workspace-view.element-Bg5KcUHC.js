@@ -1,14 +1,14 @@
-import { when as m, html as o, repeat as V, css as B, state as d, customElement as R } from "@umbraco-cms/backoffice/external/lit";
+import { when as m, html as o, repeat as V, css as B, state as h, customElement as R } from "@umbraco-cms/backoffice/external/lit";
 import { UUITextStyles as I } from "@umbraco-cms/backoffice/external/uui";
 import { UmbLitElement as G } from "@umbraco-cms/backoffice/lit-element";
 import { umbHttpClient as H } from "@umbraco-cms/backoffice/http-client";
-import { J as F, S as Y, a as K } from "./bundle.manifests-DgPB8moo.js";
-import { b as X, v as Q } from "./schema-mapping-grid.element-BwNmITM3.js";
+import { J as F, S as Y, a as K } from "./bundle.manifests-BQ4x4ME7.js";
+import { b as X, v as Q } from "./schema-mapping-grid.element-BGjZJ-Py.js";
 var Z = Object.defineProperty, ee = Object.getOwnPropertyDescriptor, w = (e) => {
   throw TypeError(e);
-}, h = (e, t, a, r) => {
-  for (var s = r > 1 ? void 0 : r ? ee(t, a) : t, c = e.length - 1, v; c >= 0; c--)
-    (v = e[c]) && (s = (r ? v(t, a, s) : v(s)) || s);
+}, d = (e, t, a, r) => {
+  for (var s = r > 1 ? void 0 : r ? ee(t, a) : t, c = e.length - 1, _; c >= 0; c--)
+    (_ = e[c]) && (s = (r ? _(t, a, s) : _(s)) || s);
   return r && s && Z(t, a, s), s;
 }, T = (e, t, a) => t.has(e) || w("Cannot " + a), p = (e, t, a) => (T(e, t, "read from private field"), a ? a.call(e) : t.get(e)), y = (e, t, a) => t.has(e) ? w("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), x = (e, t, a, r) => (T(e, t, "write to private field"), t.set(e, a), a), n = (e, t, a) => (T(e, t, "access private method"), a), te = (e, t, a, r) => ({
   set _(s) {
@@ -17,30 +17,30 @@ var Z = Object.defineProperty, ee = Object.getOwnPropertyDescriptor, w = (e) => 
   get _() {
     return p(e, t, r);
   }
-}), u, g, f, i, b, $, S, k, z, C, E, M, L, P, _, N, j, O, A, D, J, q, W, U;
+}), u, g, f, i, v, $, S, k, z, E, C, M, L, N, b, P, j, O, D, A, J, q, U, W;
 let l = class extends G {
   // ── Setup ────────────────────────────────────────────────────────────────
   constructor() {
     super(), y(this, i), y(this, u), this._enabled = !1, this._schemaType = "", this._mappings = [], this._propertyTypes = [], this._source = "none", this._contentTypeName = "", this._sampleValues = {}, y(this, g), y(this, f, 0), this.consumeContext(F, (e) => {
       e && (x(this, u, e), this.observe(e.enabled, (t) => {
         this._enabled = t ?? !1;
-      }), this.observe(e.schemaType, (t) => {
+      }, "_enabled"), this.observe(e.schemaType, (t) => {
         this._schemaType = t ?? "";
-      }), this.observe(e.mappings, (t) => {
-        this._mappings = t ?? [], n(this, i, b).call(this);
-      }), this.observe(e.documentUnique, (t) => {
-        this._documentUnique = t, n(this, i, b).call(this);
-      }), this.observe(e.source, (t) => {
+      }, "_schemaType"), this.observe(e.mappings, (t) => {
+        this._mappings = t ?? [], n(this, i, v).call(this);
+      }, "_mappings"), this.observe(e.documentUnique, (t) => {
+        this._documentUnique = t, n(this, i, v).call(this);
+      }, "_documentUnique"), this.observe(e.source, (t) => {
         this._source = t ?? "none";
-      }), this.observe(e.defaultData, (t) => {
+      }, "_source"), this.observe(e.defaultData, (t) => {
         this._default = t;
-      }), this.observe(e.contentTypeName, (t) => {
+      }, "_defaultData"), this.observe(e.contentTypeName, (t) => {
         this._contentTypeName = t ?? "";
-      }), this.observe(e.resetError, (t) => {
+      }, "_contentTypeName"), this.observe(e.resetError, (t) => {
         this._resetError = t;
-      }), this.observe(e.propertyTypes, (t) => {
+      }, "_resetError"), this.observe(e.propertyTypes, (t) => {
         this._propertyTypes = t ?? [];
-      }));
+      }, "_propertyTypes"));
     });
   }
   disconnectedCallback() {
@@ -51,12 +51,12 @@ let l = class extends G {
     return o`
       <umb-body-layout>
         <div class="layout">
-          ${n(this, i, N).call(this)}
+          ${n(this, i, P).call(this)}
           ${n(this, i, O).call(this)}
           ${m(this._enabled, () => o`
-            ${n(this, i, A).call(this)}
+            ${n(this, i, D).call(this)}
             ${m(!!this._schemaType, () => n(this, i, j).call(this))}
-            ${n(this, i, U).call(this)}
+            ${n(this, i, W).call(this)}
           `)}
         </div>
       </umb-body-layout>
@@ -67,7 +67,7 @@ u = /* @__PURE__ */ new WeakMap();
 g = /* @__PURE__ */ new WeakMap();
 f = /* @__PURE__ */ new WeakMap();
 i = /* @__PURE__ */ new WeakSet();
-b = function() {
+v = function() {
   clearTimeout(p(this, g)), x(this, g, setTimeout(() => n(this, i, $).call(this), 300));
 };
 $ = async function() {
@@ -102,10 +102,10 @@ k = function(e) {
 z = function(e) {
   p(this, u)?.setEnabled(e.target.checked);
 };
-C = function(e) {
+E = function(e) {
   p(this, u)?.setSchemaType(e.detail.value);
 };
-E = function(e) {
+C = function(e) {
   p(this, u)?.upsertMapping(e.detail.mapping);
 };
 M = function(e) {
@@ -114,19 +114,19 @@ M = function(e) {
 L = async function() {
   confirm("Discard this page's own settings and use the content type default again?") && await p(this, u)?.resetToDefault();
 };
-P = function() {
+N = function() {
   confirm("Clear all JSON-LD mappings for this content item?") && p(this, u)?.clearMappings();
 };
-_ = function() {
+b = function() {
   const e = this._default;
   return e ? e.enabled ? `on, ${e.schemaType}` : "off" : "none set";
 };
-N = function() {
+P = function() {
   const e = this._contentTypeName || "this content type", t = o`<a href="/umbraco/section/schema-map" target="_blank">Schema.Map section</a>`;
   let a = "icon-info", r = "", s = "";
-  return this._source === "default" ? (a = "icon-link", r = `Using the default for ${e}`, s = o`These settings come from the ${t} (<strong>${p(this, i, _)}</strong>).
+  return this._source === "default" ? (a = "icon-link", r = `Using the default for ${e}`, s = o`These settings come from the ${t} (<strong>${p(this, i, b)}</strong>).
         Change anything below to customise this page; it will then stop following the default.`) : this._source === "override" ? (a = "icon-edit", r = "Customised for this page", s = o`These settings are saved on this page and override the default for ${e}
-        (default: <strong>${p(this, i, _)}</strong>, set in the ${t}).
+        (default: <strong>${p(this, i, b)}</strong>, set in the ${t}).
         Changes to the default won't affect this page unless you reset it.`) : (r = `No default set for ${e}`, s = o`Nothing is configured for this content type in the ${t}, so JSON-LD is off
         unless you enable it here.`), o`
       <uui-box>
@@ -188,7 +188,7 @@ O = function() {
       </uui-box>
     `;
 };
-A = function() {
+D = function() {
   return o`
       <uui-box headline="Schema.org Type">
         <p class="description">
@@ -199,13 +199,13 @@ A = function() {
           <json-ld-type-picker
             slot="editor"
             .value=${this._schemaType}
-            @change=${n(this, i, C)}
+            @change=${n(this, i, E)}
           ></json-ld-type-picker>
         </umb-property-layout>
       </uui-box>
     `;
 };
-D = function(e) {
+A = function(e) {
   return this._mappings.find((t) => t.jsonLdTerm === e);
 };
 J = function() {
@@ -218,17 +218,17 @@ J = function() {
   return t(Y[this._schemaType] ?? [], ""), e;
 };
 q = function(e, t) {
-  const a = n(this, i, D).call(this, e);
+  const a = n(this, i, A).call(this, e);
   if (!t) {
     a && p(this, u)?.removeMapping(a.id);
     return;
   }
   a ? p(this, u)?.upsertMapping({ ...a, propertyAlias: t }) : p(this, u)?.addMapping({ jsonLdTerm: e, propertyAlias: t });
 };
-W = function(e) {
+U = function(e) {
   n(this, i, q).call(this, e.detail.term, e.detail.alias);
 };
-U = function() {
+W = function() {
   const e = p(this, i, J), t = p(this, i, S).filter((a) => a.jsonLdTerm && !e.has(a.jsonLdTerm));
   return o`
       <uui-box headline="${this._schemaType ? `${this._schemaType} Properties` : "Property Mappings"}">
@@ -245,7 +245,7 @@ U = function() {
               .schemaType=${this._schemaType}
               .mappings=${this._mappings}
               .propertyTypes=${this._propertyTypes}
-              @term-alias-change=${n(this, i, W)}
+              @term-alias-change=${n(this, i, U)}
             ></schema-mapping-grid>
           `
   )}
@@ -270,7 +270,7 @@ U = function() {
                     .availablePropertyTypes=${this._propertyTypes}
                     .schemaTerms=${[...e]}
                     .depth=${n(this, i, k).call(this, a.jsonLdTerm)}
-                    @mapping-change=${n(this, i, E)}
+                    @mapping-change=${n(this, i, C)}
                     @mapping-remove=${n(this, i, M)}
                   ></json-ld-mapping-row>
                 `
@@ -283,7 +283,7 @@ U = function() {
     this._mappings.length > 0,
     () => o`
             <div class="row-actions">
-              <uui-button look="secondary" color="danger" label="Clear all mappings" @click=${n(this, i, P)}>
+              <uui-button look="secondary" color="danger" label="Clear all mappings" @click=${n(this, i, N)}>
                 <uui-icon name="icon-trash"></uui-icon>
                 Clear all
               </uui-button>
@@ -500,40 +500,40 @@ l.styles = [
       uui-table-head-cell:last-child { width: 48px; }
     `
 ];
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_enabled", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_schemaType", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_mappings", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_propertyTypes", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_source", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_default", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_contentTypeName", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_resetError", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_documentUnique", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_sampleValues", 2);
-h([
-  d()
+d([
+  h()
 ], l.prototype, "_sampleSource", 2);
-l = h([
+l = d([
   R("json-ld-mapping-workspace-view")
 ], l);
 const pe = l;
@@ -541,4 +541,4 @@ export {
   l as JsonLdMappingWorkspaceViewElement,
   pe as default
 };
-//# sourceMappingURL=json-ld-mapping-workspace-view.element-G7DStnVl.js.map
+//# sourceMappingURL=json-ld-mapping-workspace-view.element-Bg5KcUHC.js.map

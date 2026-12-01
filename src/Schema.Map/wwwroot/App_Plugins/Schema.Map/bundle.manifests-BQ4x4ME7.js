@@ -293,7 +293,7 @@ const a = [
   type: "workspaceContext",
   alias: "Schema.Map.WorkspaceContext.JsonLdMapping",
   name: "JSON-LD Mapping Workspace Context",
-  api: () => import("./json-ld-mapping.context-CiiKhDW1.js"),
+  api: () => import("./json-ld-mapping.context-qmQJzOzS.js"),
   conditions: [
     {
       alias: "Umb.Condition.WorkspaceAlias",
@@ -304,7 +304,7 @@ const a = [
   type: "workspaceView",
   alias: l,
   name: "JSON-LD Mapping",
-  js: () => import("./json-ld-mapping-workspace-view.element-G7DStnVl.js"),
+  js: () => import("./json-ld-mapping-workspace-view.element-Bg5KcUHC.js"),
   weight: 50,
   meta: {
     label: "JSON-LD",
@@ -330,7 +330,7 @@ const a = [
   type: "dashboard",
   alias: "Schema.Map.Dashboard.JsonLdDefaults",
   name: "JSON-LD Mapping Defaults",
-  js: () => import("./json-ld-mapping-dashboard.element-BhFYdgpJ.js"),
+  js: () => import("./json-ld-mapping-dashboard.element-BOLZdOZ0.js"),
   meta: {
     label: "JSON-LD Defaults",
     pathname: "json-ld-defaults"
@@ -376,4 +376,4 @@ export {
   R as i,
   P as m
 };
-//# sourceMappingURL=bundle.manifests-DgPB8moo.js.map
+//# sourceMappingURL=bundle.manifests-BQ4x4ME7.js.map

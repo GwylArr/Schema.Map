@@ -1,4 +1,4 @@
-import { a as D, S as R, d as oe, i as j, e as k, f as ne } from "./bundle.manifests-DgPB8moo.js";
+import { a as D, S as R, d as oe, i as j, e as k, f as ne } from "./bundle.manifests-BQ4x4ME7.js";
 import { css as C, property as m, customElement as P, html as p, when as b, state as U, repeat as J } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement as M } from "@umbraco-cms/backoffice/lit-element";
 import { UUITextStyles as le } from "@umbraco-cms/backoffice/external/uui";
@@ -597,4 +597,4 @@ export {
   Ue as b,
   qe as v
 };
-//# sourceMappingURL=schema-mapping-grid.element-BwNmITM3.js.map
+//# sourceMappingURL=schema-mapping-grid.element-BGjZJ-Py.js.map

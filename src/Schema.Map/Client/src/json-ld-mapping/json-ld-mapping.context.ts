@@ -95,20 +95,20 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
         if (!unique) return;
         this.#documentUnique.setValue(unique);
         this.#maybeLoad();
-      });
+      }, "_documentUnique");
 
       this.observe(ctx.structure.ownerContentType, (contentType) => {
         if (!contentType) return;
         this.#contentTypeAlias = contentType.alias;
         this.#contentTypeName.setValue(contentType.name ?? contentType.alias);
         this.#maybeLoad();
-      });
+      }, "_ownerContentType");
 
       // All properties, including those inherited from compositions/parents
       // (ownerContentType only has the content type's own).
       this.observe(ctx.structure.contentTypeProperties, (properties) => {
         this.#propertyTypes.setValue([...(properties ?? [])]);
-      });
+      }, "_contentTypeProperties");
     });
   }
 
@@ -116,14 +116,29 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
 
   #contentTypeAlias?: string;
   #loadedFor?: string;
+  #loadToken = 0;
+
+  override destroy(): void {
+    this.#loadToken++; // abandon any in-flight load
+    super.destroy();
+  }
 
   /** Loads once both the document key and its content type alias are known. */
   #maybeLoad(): void {
     const unique = this.#documentUnique.value;
     const alias = this.#contentTypeAlias;
-    if (!unique || !alias || this.#loadedFor === unique) return;
-    this.#loadedFor = unique;
-    this.#load(unique, alias).catch(console.error);
+    const key = `${unique}|${alias}`;
+    if (!unique || !alias || this.#loadedFor === key) return;
+    this.#loadedFor = key;
+    // Any load still in flight for a previous page/content type is now stale.
+    const token = ++this.#loadToken;
+    // Don't keep showing the previous page's settings while this one loads.
+    this.#enabled.setValue(false);
+    this.#schemaType.setValue("");
+    this.#mappings.setValue([]);
+    this.#source.setValue("none");
+    this.#defaultData.setValue(undefined);
+    this.#load(unique, alias, token).catch(console.error);
   }
 
   /**
@@ -135,9 +150,11 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
    *  3. localStorage is only used when the server can't be reached; a 204
    *     ("no override") must not be masked by a stale local copy.
    */
-  async #load(unique: string, contentTypeAlias: string): Promise<void> {
+  async #load(unique: string, contentTypeAlias: string, token: number): Promise<void> {
+    const stale = () => token !== this.#loadToken;
     // The default is always fetched: it's shown to the editor even when overridden.
     const defaults = await this.#fetchDefault(contentTypeAlias);
+    if (stale()) return;
     this.#defaultData.setValue(defaults);
 
     try {
@@ -145,6 +162,7 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
         url: `${API_BASE}/${unique}` as any,
         security: [{ type: "http", scheme: "bearer" }],
       });
+      if (stale()) return;
 
       // A 204 comes back as an empty object, which is truthy, so check for a real body.
       if (response.ok && hasBody(response, data)) {
@@ -164,6 +182,7 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
       // Network error — fall through to localStorage.
     }
 
+    if (stale()) return;
     try {
       const raw = localStorage.getItem(this.#lsKey(unique));
       if (raw) {

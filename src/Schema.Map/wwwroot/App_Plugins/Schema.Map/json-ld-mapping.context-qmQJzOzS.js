@@ -1,20 +1,20 @@
-import { UmbControllerBase as u } from "@umbraco-cms/backoffice/class-api";
-import { UmbStringState as i, UmbBooleanState as p, UmbArrayState as c, UmbObjectState as n } from "@umbraco-cms/backoffice/observable-api";
-import { UMB_DOCUMENT_WORKSPACE_CONTEXT as d } from "@umbraco-cms/backoffice/document";
-import { umbHttpClient as r } from "@umbraco-cms/backoffice/http-client";
-import { J as m, h as l } from "./bundle.manifests-DgPB8moo.js";
+import { UmbControllerBase as c } from "@umbraco-cms/backoffice/class-api";
+import { UmbStringState as r, UmbBooleanState as d, UmbArrayState as m, UmbObjectState as l } from "@umbraco-cms/backoffice/observable-api";
+import { UMB_DOCUMENT_WORKSPACE_CONTEXT as y } from "@umbraco-cms/backoffice/document";
+import { umbHttpClient as h } from "@umbraco-cms/backoffice/http-client";
+import { J as f, h as u } from "./bundle.manifests-BQ4x4ME7.js";
 const v = "schema-map:mappings:", o = "/umbraco/Schema.Map/api/v1/mappings", b = "/umbraco/Schema.Map/api/v1/doctype-defaults";
-class T extends u {
+class U extends c {
   // ── Construction ──────────────────────────────────────────────────────────
   constructor(e) {
-    super(e), this.#t = new i(void 0), this.documentUnique = this.#t.asObservable(), this.#s = new p(!1), this.enabled = this.#s.asObservable(), this.#a = new i(""), this.schemaType = this.#a.asObservable(), this.#e = new c([], (t) => t.id), this.mappings = this.#e.asObservable(), this.#i = new i("none"), this.source = this.#i.asObservable(), this.#n = new n(void 0), this.defaultData = this.#n.asObservable(), this.#l = new i(""), this.contentTypeName = this.#l.asObservable(), this.#h = new i(void 0), this.resetError = this.#h.asObservable(), this.#u = new n([]), this.propertyTypes = this.#u.asObservable(), this.provideContext(m, this), this.consumeContext(d, async (t) => {
+    super(e), this.#t = new r(void 0), this.documentUnique = this.#t.asObservable(), this.#s = new d(!1), this.enabled = this.#s.asObservable(), this.#a = new r(""), this.schemaType = this.#a.asObservable(), this.#e = new m([], (t) => t.id), this.mappings = this.#e.asObservable(), this.#i = new r("none"), this.source = this.#i.asObservable(), this.#h = new l(void 0), this.defaultData = this.#h.asObservable(), this.#u = new r(""), this.contentTypeName = this.#u.asObservable(), this.#n = new r(void 0), this.resetError = this.#n.asObservable(), this.#p = new l([]), this.propertyTypes = this.#p.asObservable(), this.#l = 0, this.provideContext(f, this), this.consumeContext(y, async (t) => {
       t && (this.observe(t.unique, (s) => {
-        s && (this.#t.setValue(s), this.#m());
-      }), this.observe(t.structure.ownerContentType, (s) => {
-        s && (this.#c = s.alias, this.#l.setValue(s.name ?? s.alias), this.#m());
-      }), this.observe(t.structure.contentTypeProperties, (s) => {
-        this.#u.setValue([...s ?? []]);
-      }));
+        s && (this.#t.setValue(s), this.#y());
+      }, "_documentUnique"), this.observe(t.structure.ownerContentType, (s) => {
+        s && (this.#d = s.alias, this.#u.setValue(s.name ?? s.alias), this.#y());
+      }, "_ownerContentType"), this.observe(t.structure.contentTypeProperties, (s) => {
+        this.#p.setValue([...s ?? []]);
+      }, "_contentTypeProperties"));
     });
   }
   #t;
@@ -22,17 +22,24 @@ class T extends u {
   #a;
   #e;
   #i;
-  #n;
-  #l;
   #h;
   #u;
+  #n;
+  #p;
   // ── Persistence ───────────────────────────────────────────────────────────
-  #c;
   #d;
+  #m;
+  #l;
+  destroy() {
+    this.#l++, super.destroy();
+  }
   /** Loads once both the document key and its content type alias are known. */
-  #m() {
-    const e = this.#t.value, t = this.#c;
-    !e || !t || this.#d === e || (this.#d = e, this.#y(e, t).catch(console.error));
+  #y() {
+    const e = this.#t.value, t = this.#d, s = `${e}|${t}`;
+    if (!e || !t || this.#m === s) return;
+    this.#m = s;
+    const a = ++this.#l;
+    this.#s.setValue(!1), this.#a.setValue(""), this.#e.setValue([]), this.#i.setValue("none"), this.#h.setValue(void 0), this.#b(e, t, a).catch(console.error);
   }
   /**
    * Resolution order:
@@ -43,66 +50,70 @@ class T extends u {
    *  3. localStorage is only used when the server can't be reached; a 204
    *     ("no override") must not be masked by a stale local copy.
    */
-  async #y(e, t) {
-    const s = await this.#f(t);
-    this.#n.setValue(s);
-    try {
-      const { data: a, response: h } = await r.get({
-        url: `${o}/${e}`,
-        security: [{ type: "http", scheme: "bearer" }]
-      });
-      if (h.ok && l(h, a)) {
-        this.#p(a), this.#i.setValue("override"), localStorage.setItem(this.#o(e), JSON.stringify(a));
-        return;
+  async #b(e, t, s) {
+    const a = () => s !== this.#l, p = await this.#V(t);
+    if (!a()) {
+      this.#h.setValue(p);
+      try {
+        const { data: i, response: n } = await h.get({
+          url: `${o}/${e}`,
+          security: [{ type: "http", scheme: "bearer" }]
+        });
+        if (a()) return;
+        if (n.ok && u(n, i)) {
+          this.#c(i), this.#i.setValue("override"), localStorage.setItem(this.#o(e), JSON.stringify(i));
+          return;
+        }
+        if (n.ok) {
+          localStorage.removeItem(this.#o(e)), this.#f();
+          return;
+        }
+      } catch {
       }
-      if (h.ok) {
-        localStorage.removeItem(this.#o(e)), this.#v();
-        return;
-      }
-    } catch {
-    }
-    try {
-      const a = localStorage.getItem(this.#o(e));
-      a && (this.#p(JSON.parse(a)), this.#i.setValue("override"));
-    } catch {
+      if (!a())
+        try {
+          const i = localStorage.getItem(this.#o(e));
+          i && (this.#c(JSON.parse(i)), this.#i.setValue("override"));
+        } catch {
+        }
     }
   }
-  async #f(e) {
+  async #V(e) {
     try {
-      const { data: t, response: s } = await r.get({
+      const { data: t, response: s } = await h.get({
         url: `${b}/${e}`,
         security: [{ type: "http", scheme: "bearer" }]
       });
-      if (s.ok && l(s, t)) return t;
+      if (s.ok && u(s, t)) return t;
     } catch {
     }
   }
   /** Show the default (without saving) or, if there isn't one, an empty/off tab. */
-  #v() {
-    const e = this.#n.value;
-    e ? (this.#p({ documentUnique: this.#t.value ?? "", ...e }), this.#i.setValue("default")) : (this.#s.setValue(!1), this.#a.setValue(""), this.#e.setValue([]), this.#i.setValue("none"));
+  #f() {
+    const e = this.#h.value;
+    e ? (this.#c({ documentUnique: this.#t.value ?? "", ...e }), this.#i.setValue("default")) : (this.#s.setValue(!1), this.#a.setValue(""), this.#e.setValue([]), this.#i.setValue("none"));
   }
   /** Delete this page's override so it follows the content type default again. */
   async resetToDefault() {
     const e = this.#t.value;
     if (!e) return !1;
-    this.#h.setValue(void 0);
+    this.#n.setValue(void 0);
     try {
-      const { response: t } = await r.delete({
+      const { response: t } = await h.delete({
         url: `${o}/${e}`,
         security: [{ type: "http", scheme: "bearer" }]
       });
       if (!t.ok)
-        return this.#h.setValue(`The server rejected the reset (${t.status} ${t.statusText}).`), !1;
+        return this.#n.setValue(`The server rejected the reset (${t.status} ${t.statusText}).`), !1;
     } catch (t) {
-      return console.error(t), this.#h.setValue("Could not reach the server."), !1;
+      return console.error(t), this.#n.setValue("Could not reach the server."), !1;
     }
-    return localStorage.removeItem(this.#o(e)), this.#v(), !0;
+    return localStorage.removeItem(this.#o(e)), this.#f(), !0;
   }
-  #p(e) {
+  #c(e) {
     this.#s.setValue(e.enabled ?? !1), this.#a.setValue(e.schemaType ?? "");
     const t = (e.mappings ?? []).map(
-      (s) => s.id ? s : { ...s, id: this.#b() }
+      (s) => s.id ? s : { ...s, id: this.#v() }
     );
     this.#e.setValue(t);
   }
@@ -115,7 +126,7 @@ class T extends u {
       schemaType: this.#a.value ?? "",
       mappings: this.#e.value ?? []
     };
-    this.#i.setValue("override"), localStorage.setItem(this.#o(e), JSON.stringify(t)), r.post({
+    this.#i.setValue("override"), localStorage.setItem(this.#o(e), JSON.stringify(t)), h.post({
       url: o,
       body: t,
       security: [{ type: "http", scheme: "bearer" }]
@@ -125,7 +136,7 @@ class T extends u {
   #o(e) {
     return `${v}${e}`;
   }
-  #b() {
+  #v() {
     return crypto.randomUUID();
   }
   // ── Public API ────────────────────────────────────────────────────────────
@@ -141,7 +152,7 @@ class T extends u {
    */
   addMapping(e = {}) {
     const t = {
-      id: this.#b(),
+      id: this.#v(),
       propertyAlias: e.propertyAlias ?? "",
       jsonLdTerm: e.jsonLdTerm ?? ""
     };
@@ -179,7 +190,7 @@ class T extends u {
   }
 }
 export {
-  T as JsonLdMappingWorkspaceViewContext,
-  T as api
+  U as JsonLdMappingWorkspaceViewContext,
+  U as api
 };
-//# sourceMappingURL=json-ld-mapping.context-CiiKhDW1.js.map
+//# sourceMappingURL=json-ld-mapping.context-qmQJzOzS.js.map
