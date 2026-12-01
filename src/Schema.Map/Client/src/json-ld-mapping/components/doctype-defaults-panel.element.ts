@@ -65,6 +65,8 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
   @state() private _enabled = false;
   @state() private _schemaType = "";
   @state() private _additionalSchemas: string[] = [];
+  @state() private _autoMappingMode = "disabled";
+  @state() private _autoMappingSuppressions: string[] = [];
   @state() private _mappings: JsonLdPropertyMapping[] = [];
   @state() private _propertyTypes: UmbPropertyTypeModel[] = [];
   @state() private _sampleValues: Record<string, string> = {};
@@ -90,6 +92,8 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     this.observe(this.#ctx.enabled,    (v) => { this._enabled    = v ?? false; }, "jsonLdDefaultEnabled");
     this.observe(this.#ctx.schemaType, (v) => { this._schemaType = v ?? ""; }, "jsonLdDefaultSchemaType");
     this.observe(this.#ctx.additionalSchemas, (v) => { this._additionalSchemas = v ?? []; }, "jsonLdDefaultAdditionalSchemas");
+    this.observe(this.#ctx.autoMappingMode, (v) => { this._autoMappingMode = v ?? "disabled"; }, "jsonLdDefaultAutoMode");
+    this.observe(this.#ctx.autoMappingSuppressions, (v) => { this._autoMappingSuppressions = v ?? []; }, "jsonLdDefaultAutoSuppressions");
     this.observe(this.#ctx.mappings,   (v) => { this._mappings   = v ?? []; this.#scheduleSampleFetch(); }, "jsonLdDefaultMappings");
   }
 
@@ -335,6 +339,10 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
         .schemaType=${this._schemaType}
         .contentTypeProperties=${this._propertyTypes}
         .mappings=${this._mappings}
+        .mode=${this._autoMappingMode}
+        .suppressions=${this._autoMappingSuppressions}
+        @mode-change=${(e: CustomEvent<string>) => this.#ctx?.setAutoMappingMode(e.detail)}
+        @suppressions-change=${(e: CustomEvent<string[]>) => this.#ctx?.setAutoMappingSuppressions(e.detail)}
         @term-alias-change=${this.#onTermAliasChange}
       ></auto-mapping-tab>
     `;

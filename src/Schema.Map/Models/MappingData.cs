@@ -38,5 +38,11 @@ public sealed class JsonLdDoctypeDefaultData
     /// <summary>Sitewide schemas added alongside the primary; currently only "BreadcrumbList" (built from ancestors).</summary>
     public List<string> AdditionalSchemas { get; set; } = [];
 
+    /// <summary>Backoffice auto-mapping setting: "disabled" or "suggested".</summary>
+    public string AutoMappingMode { get; set; } = "disabled";
+
+    /// <summary>Property aliases that are never suggested.</summary>
+    public List<string> AutoMappingSuppressions { get; set; } = [];
+
     public List<JsonLdPropertyMapping> Mappings { get; set; } = [];
 }

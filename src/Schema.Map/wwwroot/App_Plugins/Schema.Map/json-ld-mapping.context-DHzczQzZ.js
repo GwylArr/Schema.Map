@@ -2,7 +2,7 @@ import { UmbControllerBase as c } from "@umbraco-cms/backoffice/class-api";
 import { UmbStringState as r, UmbBooleanState as d, UmbArrayState as m, UmbObjectState as l } from "@umbraco-cms/backoffice/observable-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT as y } from "@umbraco-cms/backoffice/document";
 import { umbHttpClient as h } from "@umbraco-cms/backoffice/http-client";
-import { J as f, h as u } from "./bundle.manifests-CRlZr-oQ.js";
+import { J as f, h as u } from "./bundle.manifests-DlZ7ozCm.js";
 const v = "schema-map:mappings:", o = "/umbraco/Schema.Map/api/v1/mappings", b = "/umbraco/Schema.Map/api/v1/doctype-defaults";
 class U extends c {
   constructor(e) {
@@ -178,4 +178,4 @@ export {
   U as JsonLdMappingWorkspaceViewContext,
   U as api
 };
-//# sourceMappingURL=json-ld-mapping.context-B6D_p6Qj.js.map
+//# sourceMappingURL=json-ld-mapping.context-DHzczQzZ.js.map

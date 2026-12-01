@@ -31,6 +31,12 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
   #additionalSchemas = new UmbArrayState<string>([], (t) => t);
   readonly additionalSchemas = this.#additionalSchemas.asObservable();
 
+  #autoMappingMode = new UmbStringState<string>("disabled");
+  readonly autoMappingMode = this.#autoMappingMode.asObservable();
+
+  #autoMappingSuppressions = new UmbArrayState<string>([], (a) => a);
+  readonly autoMappingSuppressions = this.#autoMappingSuppressions.asObservable();
+
   #mappings = new UmbArrayState<JsonLdPropertyMapping>([], (m) => m.id);
   readonly mappings = this.#mappings.asObservable();
 
@@ -89,6 +95,8 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
     this.#enabled.setValue(!!data.enabled && !!schemaType);
     this.#schemaType.setValue(schemaType);
     this.#additionalSchemas.setValue(data.additionalSchemas ?? []);
+    this.#autoMappingMode.setValue(data.autoMappingMode ?? "disabled");
+    this.#autoMappingSuppressions.setValue(data.autoMappingSuppressions ?? []);
     // Migrate rows that pre-date the `id` field.
     const mappings = (data.mappings ?? []).map((m: any) =>
       m.id ? m : { ...m, id: this.#newId() },
@@ -160,6 +168,16 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
     this.#markDirty();
   }
 
+  setAutoMappingMode(mode: string): void {
+    this.#autoMappingMode.setValue(mode);
+    this.#markDirty();
+  }
+
+  setAutoMappingSuppressions(aliases: string[]): void {
+    this.#autoMappingSuppressions.setValue(aliases);
+    this.#markDirty();
+  }
+
   /** Adds a blank row, optionally pre-filled with `jsonLdTerm`. */
   addMapping(
     partial: Partial<Pick<JsonLdPropertyMapping, "propertyAlias" | "jsonLdTerm">> = {},
@@ -208,6 +226,8 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
       schemaType:       this.#schemaType.value ?? "",
       mappings:         this.#mappings.value ?? [],
       additionalSchemas: this.#additionalSchemas.value ?? [],
+      autoMappingMode:   this.#autoMappingMode.value ?? "disabled",
+      autoMappingSuppressions: this.#autoMappingSuppressions.value ?? [],
     };
   }
 }

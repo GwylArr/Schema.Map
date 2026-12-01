@@ -48,23 +48,40 @@ public sealed class SchemaMapService : ISchemaMapService
     private async Task<(SchemaBase? Schema, JsonLdMappingData? Data)> ResolveCoreAsync(IPublishedContent content, CancellationToken ct)
     {
         var data = await _store.GetAsync(content.Key.ToString(), ct);
+        var defaults = await _doctypeDefaultStore.GetAsync(content.ContentType.Alias, ct);
+        var usableDefaults = defaults is { Enabled: true } && !string.IsNullOrWhiteSpace(defaults.SchemaType) ? defaults : null;
 
         // Fall back to doctype defaults.
         if (data is null)
         {
-            var defaults = await _doctypeDefaultStore.GetAsync(content.ContentType.Alias, ct);
-            if (defaults is null || !defaults.Enabled || string.IsNullOrWhiteSpace(defaults.SchemaType)) return (null, null);
+            if (usableDefaults is null) return (null, null);
             data = new JsonLdMappingData
             {
                 DocumentUnique = content.Key.ToString(),
-                SchemaType = defaults.SchemaType,
-                Enabled = defaults.Enabled,
-                Mappings = defaults.Mappings,
+                SchemaType = usableDefaults.SchemaType,
+                Enabled = usableDefaults.Enabled,
+                Mappings = usableDefaults.Mappings,
             };
         }
         else if (!data.Enabled || string.IsNullOrWhiteSpace(data.SchemaType))
         {
             return (null, null);
+        }
+        else if (usableDefaults is not null
+                 && string.Equals(usableDefaults.SchemaType, data.SchemaType, StringComparison.OrdinalIgnoreCase))
+        {
+            // Same schema type: the page overrides individual terms and inherits the rest from the doctype defaults.
+            var overridden = data.Mappings
+                .Where(m => !string.IsNullOrWhiteSpace(m.PropertyAlias))
+                .Select(m => m.JsonLdTerm)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            data = new JsonLdMappingData
+            {
+                DocumentUnique = data.DocumentUnique,
+                SchemaType = data.SchemaType,
+                Enabled = data.Enabled,
+                Mappings = [.. usableDefaults.Mappings.Where(m => !overridden.Contains(m.JsonLdTerm)), .. data.Mappings],
+            };
         }
 
         // jsonLdTerm → value lookup; references to other pages' schemas are linked afterwards.

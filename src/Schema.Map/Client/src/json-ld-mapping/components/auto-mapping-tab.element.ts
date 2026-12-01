@@ -35,23 +35,32 @@ export class AutoMappingTabElement extends UmbLitElement {
   @property({ attribute: false })
   mappings: JsonLdPropertyMapping[] = [];
 
-  @state() private _mode: AutoMappingMode = AutoMappingMode.Disabled;
-  @state() private _suppressions: string[] = [];
+  /** Owned by the parent so they survive tab switches and are saved with the doctype defaults. */
+  @property({ attribute: false })
+  mode: AutoMappingMode = AutoMappingMode.Disabled;
+
+  @property({ attribute: false })
+  suppressions: string[] = [];
+
   @state() private _suppressionDraft = "";
 
   #onModeChange(e: Event) {
-    this._mode = (e.target as HTMLInputElement).value as AutoMappingMode;
+    this.dispatchEvent(new CustomEvent("mode-change", { detail: (e.target as HTMLInputElement).value }));
+  }
+
+  #setSuppressions(next: string[]) {
+    this.dispatchEvent(new CustomEvent("suppressions-change", { detail: next }));
   }
 
   #addSuppression() {
     const alias = this._suppressionDraft.trim();
-    if (!alias || this._suppressions.includes(alias)) return;
-    this._suppressions = [...this._suppressions, alias];
+    if (!alias || this.suppressions.includes(alias)) return;
+    this.#setSuppressions([...this.suppressions, alias]);
     this._suppressionDraft = "";
   }
 
   #removeSuppression(alias: string) {
-    this._suppressions = this._suppressions.filter((a) => a !== alias);
+    this.#setSuppressions(this.suppressions.filter((a) => a !== alias));
   }
 
   /** Suggestions for schema terms that don't have a saved mapping yet. */
@@ -61,7 +70,7 @@ export class AutoMappingTabElement extends UmbLitElement {
     const suggestions = suggestMappings(
       this.schemaType,
       this.contentTypeProperties.map((p) => ({ alias: p.alias, name: p.name })),
-      this._suppressions,
+      this.suppressions,
     );
     for (const s of suggestions) {
       if (!mapped.has(s.jsonLdTerm)) {
@@ -99,7 +108,7 @@ export class AutoMappingTabElement extends UmbLitElement {
         </div>
       </uui-box>
 
-      ${when(this._mode === AutoMappingMode.Suggested, () => this.#renderSuggested())}
+      ${when(this.mode === AutoMappingMode.Suggested, () => this.#renderSuggested())}
     `;
   }
 
@@ -114,11 +123,11 @@ export class AutoMappingTabElement extends UmbLitElement {
       <uui-box headline="Suppressions">
         <p class="description">Property aliases that should never be suggested.</p>
         ${when(
-          this._suppressions.length > 0,
+          this.suppressions.length > 0,
           () => html`
             <ul class="suppressions">
               ${repeat(
-                this._suppressions,
+                this.suppressions,
                 (a) => a,
                 (a) => html`
                   <li>
@@ -176,7 +185,7 @@ export class AutoMappingTabElement extends UmbLitElement {
           type="radio"
           name="auto-mapping-mode"
           .value=${mode}
-          .checked=${this._mode === mode}
+          .checked=${this.mode === mode}
           @change=${this.#onModeChange}
         />
         <span class="mode-text">
