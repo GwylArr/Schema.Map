@@ -1,7 +1,6 @@
 import { UmbControllerBase } from "@umbraco-cms/backoffice/class-api";
 import type { UmbControllerHost } from "@umbraco-cms/backoffice/controller-api";
 import {
-  UmbArrayState,
   UmbBooleanState,
   UmbObjectState,
   UmbStringState,
@@ -14,14 +13,15 @@ import {
   type JsonLdMappingData,
   hasBody,
   type JsonLdPropertyMapping,
+  type JsonLdSchemaEntry,
 } from "./types.js";
+import { SchemaEntriesModel } from "./schema-entries.model.js";
 
 /** Shape returned by the doctype-defaults API (extends the per-page data with extra schemas). */
 export interface JsonLdDoctypeDefault {
   contentTypeAlias: string;
   enabled: boolean;
-  schemaType: string;
-  mappings: JsonLdPropertyMapping[];
+  schemas: JsonLdSchemaEntry[];
   additionalSchemas?: string[];
 }
 
@@ -37,11 +37,12 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
   #enabled = new UmbBooleanState(false);
   readonly enabled = this.#enabled.asObservable();
 
-  #schemaType = new UmbStringState<string>("");
-  readonly schemaType = this.#schemaType.asObservable();
-
-  #mappings = new UmbArrayState<JsonLdPropertyMapping>([], (m) => m.id);
-  readonly mappings = this.#mappings.asObservable();
+  /** The page's schemas; `schemaType` and `mappings` follow the one being edited. */
+  #model = new SchemaEntriesModel();
+  readonly entries = this.#model.entries;
+  readonly activeEntryId = this.#model.activeId;
+  readonly schemaType = this.#model.schemaType;
+  readonly mappings = this.#model.mappings;
 
   /** Where settings come from: "default" (inherited), "override" (saved on this page) or "none". */
   #source = new UmbStringState<"default" | "override" | "none">("none");
@@ -106,8 +107,7 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
     // Any load still in flight for a previous page/content type is now stale.
     const token = ++this.#loadToken;
     this.#enabled.setValue(false);
-    this.#schemaType.setValue("");
-    this.#mappings.setValue([]);
+    this.#model.load([]);
     this.#source.setValue("none");
     this.#defaultData.setValue(undefined);
     this.#load(unique, alias, token).catch(console.error);
@@ -180,8 +180,7 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
       this.#source.setValue("default");
     } else {
       this.#enabled.setValue(false);
-      this.#schemaType.setValue("");
-      this.#mappings.setValue([]);
+      this.#model.load([]);
       this.#source.setValue("none");
     }
   }
@@ -212,12 +211,7 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
 
   #applyData(data: JsonLdMappingData): void {
     this.#enabled.setValue(data.enabled ?? false);
-    this.#schemaType.setValue(data.schemaType ?? "");
-    // Migrate rows that pre-date the `id` field.
-    const mappings = (data.mappings ?? []).map((m) =>
-      m.id ? m : { ...m, id: this.#newId() },
-    );
-    this.#mappings.setValue(mappings);
+    this.#model.load(data.schemas);
   }
 
   #save(): void {
@@ -227,8 +221,7 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
     const data: JsonLdMappingData = {
       documentUnique: unique,
       enabled:        this.#enabled.value ?? false,
-      schemaType:     this.#schemaType.value ?? "",
-      mappings:       this.#mappings.value ?? [],
+      schemas:        this.#model.toData(),
     };
 
     // Any edit turns the page's settings into its own override.
@@ -260,7 +253,20 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
   }
 
   setSchemaType(type: string): void {
-    this.#schemaType.setValue(type);
+    this.#model.setSchemaType(type);
+    this.#save();
+  }
+
+  selectEntry(id: string): void {
+    this.#model.select(id);
+  }
+
+  addEntry(): void {
+    this.#model.add();
+  }
+
+  removeEntry(id: string): void {
+    this.#model.remove(id);
     this.#save();
   }
 
@@ -268,38 +274,26 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
   addMapping(
     partial: Partial<Pick<JsonLdPropertyMapping, "propertyAlias" | "jsonLdTerm">> = {},
   ): void {
-    const row: JsonLdPropertyMapping = {
+    this.#model.addMapping({
       id:            this.#newId(),
       propertyAlias: partial.propertyAlias ?? "",
       jsonLdTerm:    partial.jsonLdTerm    ?? "",
-    };
-    this.#mappings.appendOne(row);
+    });
     this.#save();
   }
 
   upsertMapping(mapping: JsonLdPropertyMapping): void {
-    const existing = this.#mappings.value ?? [];
-    const idx = existing.findIndex((m) => m.id === mapping.id);
-
-    if (idx >= 0) {
-      const updated = [...existing];
-      updated[idx] = mapping;
-      this.#mappings.setValue(updated);
-    } else {
-      this.#mappings.appendOne(mapping);
-    }
-
+    this.#model.upsertMapping(mapping);
     this.#save();
   }
 
   removeMapping(id: string): void {
-    const updated = (this.#mappings.value ?? []).filter((m) => m.id !== id);
-    this.#mappings.setValue(updated);
+    this.#model.removeMapping(id);
     this.#save();
   }
 
   clearMappings(): void {
-    this.#mappings.setValue([]);
+    this.#model.setMappings([]);
     this.#save();
   }
 
@@ -309,8 +303,7 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
     return {
       documentUnique: unique,
       enabled:        this.#enabled.value ?? false,
-      schemaType:     this.#schemaType.value ?? "",
-      mappings:       this.#mappings.value ?? [],
+      schemas:        this.#model.toData(),
     };
   }
 }

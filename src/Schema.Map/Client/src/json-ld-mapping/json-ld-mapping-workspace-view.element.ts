@@ -17,6 +17,7 @@ import {
   SCHEMA_TYPE_PROPERTIES,
   SCHEMA_SUB_TYPES,
   type JsonLdPropertyMapping,
+  type JsonLdSchemaEntry,
   type SchemaProperty,
 } from "./types.js";
 import type { JsonLdDoctypeDefault, JsonLdMappingWorkspaceViewContext } from "./json-ld-mapping.context.js";
@@ -27,12 +28,15 @@ import "./components/json-ld-type-picker.element.js";
 import "./components/json-ld-validation-status.element.js";
 import "./components/json-ld-mapping-row.element.js";
 import "./components/schema-mapping-grid.element.js";
+import "./components/schema-entries-bar.element.js";
 
 @customElement("json-ld-mapping-workspace-view")
 export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
   #ctx?: JsonLdMappingWorkspaceViewContext;
 
   @state() private _enabled = false;
+  @state() private _entries: JsonLdSchemaEntry[] = [];
+  @state() private _activeEntryId = "";
   @state() private _schemaType = "";
   @state() private _mappings: JsonLdPropertyMapping[] = [];
   @state() private _propertyTypes: UmbPropertyTypeModel[] = [];
@@ -53,6 +57,8 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
       if (!ctx) return;
       this.#ctx = ctx;
       this.observe(ctx.enabled,       (v) => { this._enabled      = v ?? false; }, "_enabled");
+      this.observe(ctx.entries,       (v) => { this._entries      = v ?? []; }, "_entries");
+      this.observe(ctx.activeEntryId, (v) => { this._activeEntryId = v ?? ""; }, "_activeEntryId");
       this.observe(ctx.schemaType,    (v) => { this._schemaType   = v ?? ""; }, "_schemaType");
       this.observe(ctx.mappings,      (v) => { this._mappings     = v ?? []; this.#scheduleSampleFetch(); }, "_mappings");
       this.observe(ctx.documentUnique, (v) => { this._documentUnique = v; this.#scheduleSampleFetch(); }, "_documentUnique");
@@ -151,6 +157,15 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
           ${this.#renderInheritanceBox()}
           ${this.#renderEnabledBox()}
           ${when(this._enabled, () => html`
+            <uui-box>
+              <schema-entries-bar
+                .entries=${this._entries}
+                .activeId=${this._activeEntryId}
+                @entry-select=${(e: CustomEvent<{ id: string }>) => this.#ctx?.selectEntry(e.detail.id)}
+                @entry-add=${() => this.#ctx?.addEntry()}
+                @entry-remove=${(e: CustomEvent<{ id: string }>) => this.#ctx?.removeEntry(e.detail.id)}
+              ></schema-entries-bar>
+            </uui-box>
             ${this.#renderTypeBox()}
             ${when(!!this._schemaType, () => this.#renderPreviewBox())}
             ${this.#renderMappingsBox()}
@@ -165,7 +180,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     const d = this._default;
     if (!d) return "none set";
     if (!d.enabled) return "off";
-    return `on, ${d.schemaType}`;
+    return `on, ${d.schemas.map((s) => s.schemaType).filter(Boolean).join(" + ") || "no schema type"}`;
   }
 
   /** Tells the editor where this page's settings come from and offers a way back to the default. */

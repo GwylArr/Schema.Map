@@ -13,6 +13,7 @@ import {
   hasBody,
   type JsonLdPropertyMapping,
 } from "./types.js";
+import { SchemaEntriesModel } from "./schema-entries.model.js";
 
 const LS_PREFIX  = "schema-map:doctype-defaults:";
 const API_BASE   = "/umbraco/Schema.Map/api/v1/doctype-defaults";
@@ -25,8 +26,12 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
   #enabled = new UmbBooleanState(false);
   readonly enabled = this.#enabled.asObservable();
 
-  #schemaType = new UmbStringState<string>("");
-  readonly schemaType = this.#schemaType.asObservable();
+  /** The content type's schemas; `schemaType` and `mappings` follow the one being edited. */
+  #model = new SchemaEntriesModel();
+  readonly entries = this.#model.entries;
+  readonly activeEntryId = this.#model.activeId;
+  readonly schemaType = this.#model.schemaType;
+  readonly mappings = this.#model.mappings;
 
   #additionalSchemas = new UmbArrayState<string>([], (t) => t);
   readonly additionalSchemas = this.#additionalSchemas.asObservable();
@@ -36,9 +41,6 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
 
   #autoMappingSuppressions = new UmbArrayState<string>([], (a) => a);
   readonly autoMappingSuppressions = this.#autoMappingSuppressions.asObservable();
-
-  #mappings = new UmbArrayState<JsonLdPropertyMapping>([], (m) => m.id);
-  readonly mappings = this.#mappings.asObservable();
 
   /** Set when the last server save failed; cleared by the next successful save. */
   #saveError = new UmbStringState<string | undefined>(undefined);
@@ -90,18 +92,12 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
   }
 
   #applyData(data: any): void {
-    const schemaType: string = data.schemaType ?? "";
+    this.#model.load(data.schemas);
     // Records saved with enabled: true but no schema type can't occur today; don't show the toggle on.
-    this.#enabled.setValue(!!data.enabled && !!schemaType);
-    this.#schemaType.setValue(schemaType);
+    this.#enabled.setValue(!!data.enabled && this.#model.toData().length > 0);
     this.#additionalSchemas.setValue(data.additionalSchemas ?? []);
     this.#autoMappingMode.setValue(data.autoMappingMode ?? "disabled");
     this.#autoMappingSuppressions.setValue(data.autoMappingSuppressions ?? []);
-    // Migrate rows that pre-date the `id` field.
-    const mappings = (data.mappings ?? []).map((m: any) =>
-      m.id ? m : { ...m, id: this.#newId() },
-    );
-    this.#mappings.setValue(mappings);
   }
 
   /** Edits are held in memory until the editor presses Save. */
@@ -156,7 +152,20 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
   }
 
   setSchemaType(type: string): void {
-    this.#schemaType.setValue(type);
+    this.#model.setSchemaType(type);
+    this.#markDirty();
+  }
+
+  selectEntry(id: string): void {
+    this.#model.select(id);
+  }
+
+  addEntry(): void {
+    this.#model.add();
+  }
+
+  removeEntry(id: string): void {
+    this.#model.remove(id);
     this.#markDirty();
   }
 
@@ -182,38 +191,26 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
   addMapping(
     partial: Partial<Pick<JsonLdPropertyMapping, "propertyAlias" | "jsonLdTerm">> = {},
   ): void {
-    const row: JsonLdPropertyMapping = {
+    this.#model.addMapping({
       id:            this.#newId(),
       propertyAlias: partial.propertyAlias ?? "",
       jsonLdTerm:    partial.jsonLdTerm    ?? "",
-    };
-    this.#mappings.appendOne(row);
+    });
     this.#markDirty();
   }
 
   upsertMapping(mapping: JsonLdPropertyMapping): void {
-    const existing = this.#mappings.value ?? [];
-    const idx = existing.findIndex((m) => m.id === mapping.id);
-
-    if (idx >= 0) {
-      const updated = [...existing];
-      updated[idx] = mapping;
-      this.#mappings.setValue(updated);
-    } else {
-      this.#mappings.appendOne(mapping);
-    }
-
+    this.#model.upsertMapping(mapping);
     this.#markDirty();
   }
 
   removeMapping(id: string): void {
-    const updated = (this.#mappings.value ?? []).filter((m) => m.id !== id);
-    this.#mappings.setValue(updated);
+    this.#model.removeMapping(id);
     this.#markDirty();
   }
 
   clearMappings(): void {
-    this.#mappings.setValue([]);
+    this.#model.setMappings([]);
     this.#markDirty();
   }
 
@@ -222,9 +219,8 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
     if (!alias) return undefined;
     return {
       contentTypeAlias: alias,
-      enabled:          (this.#enabled.value ?? false) && !!this.#schemaType.value,
-      schemaType:       this.#schemaType.value ?? "",
-      mappings:         this.#mappings.value ?? [],
+      enabled:          (this.#enabled.value ?? false) && this.#model.toData().length > 0,
+      schemas:          this.#model.toData(),
       additionalSchemas: this.#additionalSchemas.value ?? [],
       autoMappingMode:   this.#autoMappingMode.value ?? "disabled",
       autoMappingSuppressions: this.#autoMappingSuppressions.value ?? [],

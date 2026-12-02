@@ -24,13 +24,19 @@ export interface JsonLdPropertyMapping {
   jsonLdTerm: string;
 }
 
-/** Mappings stored for one content node (localStorage, keyed by document unique id). */
+/** One schema node on a page; a page can have several, rendered together in one `@graph`. */
+export interface JsonLdSchemaEntry {
+  id: string;
+  schemaType: string;
+  mappings: JsonLdPropertyMapping[];
+}
+
+/** Schemas stored for one content node (localStorage, keyed by document unique id). */
 export interface JsonLdMappingData {
   documentUnique: string;
   /** Defaults to false; must be explicitly opted in. */
   enabled: boolean;
-  schemaType: string;
-  mappings: JsonLdPropertyMapping[];
+  schemas: JsonLdSchemaEntry[];
 }
 
 export interface SchemaTypeOption {

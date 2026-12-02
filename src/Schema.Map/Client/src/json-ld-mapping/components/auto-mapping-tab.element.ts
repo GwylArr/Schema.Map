@@ -42,7 +42,22 @@ export class AutoMappingTabElement extends UmbLitElement {
   @property({ attribute: false })
   suppressions: string[] = [];
 
+  /** Suggestions the editor turned down (`{schemaType}|{term}`); owned by the parent so they survive tab switches. */
+  @property({ attribute: false })
+  dismissed: string[] = [];
+
   @state() private _suppressionDraft = "";
+
+  #dismissKey(term: string) {
+    return `${this.schemaType}|${term}`;
+  }
+
+  /** Choosing "Not mapped" means "don't map this", so its suggestion must not come back, whether it was a saved mapping or only suggested. */
+  #onGridChange(e: CustomEvent<{ term: string; alias: string }>) {
+    const { term, alias } = e.detail;
+    if (alias) return;
+    this.dispatchEvent(new CustomEvent("suggestion-dismiss", { detail: { key: this.#dismissKey(term) } }));
+  }
 
   #onModeChange(e: Event) {
     this.dispatchEvent(new CustomEvent("mode-change", { detail: (e.target as HTMLInputElement).value }));
@@ -73,7 +88,7 @@ export class AutoMappingTabElement extends UmbLitElement {
       this.suppressions,
     );
     for (const s of suggestions) {
-      if (!mapped.has(s.jsonLdTerm)) {
+      if (!mapped.has(s.jsonLdTerm) && !this.dismissed.includes(this.#dismissKey(s.jsonLdTerm))) {
         result[s.jsonLdTerm] = { propertyAlias: s.propertyAlias, confidence: s.confidence };
       }
     }
@@ -162,6 +177,7 @@ export class AutoMappingTabElement extends UmbLitElement {
           .mappings=${this.mappings}
           .propertyTypes=${this.contentTypeProperties}
           .suggestions=${pending}
+          @term-alias-change=${this.#onGridChange}
         ></schema-mapping-grid>
         <div class="apply-row">
           <uui-button

@@ -43,111 +43,166 @@ public sealed class SchemaMapService : ISchemaMapService
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
-    /// <summary>Mapping source for "link to another page's schema": <c>@ref:{contentKey}</c>.</summary>
+    /// <summary>Mapping source for "link to another schema": <c>@ref:{contentKey}:{schemaType}</c>; without a type, the first schema on that page.</summary>
     private const string RefPrefix = "@ref:";
 
-    public async Task<SchemaBase?> ResolveAsync(IPublishedContent content, CancellationToken ct = default)
-        => (await ResolveCoreAsync(content, ct)).Schema;
+    private sealed record ResolvedEntry(JsonLdSchemaEntry Entry, SchemaBase Schema);
 
-    private async Task<(SchemaBase? Schema, JsonLdMappingData? Data)> ResolveCoreAsync(IPublishedContent content, CancellationToken ct)
+    public async Task<SchemaBase?> ResolveAsync(IPublishedContent content, CancellationToken ct = default)
+        => (await ResolveEntriesAsync(content, ct)).FirstOrDefault()?.Schema;
+
+    /// <summary>The page's own schemas, or the doctype defaults when it has none saved; empty when switched off.</summary>
+    private async Task<List<ResolvedEntry>> ResolveEntriesAsync(IPublishedContent content, CancellationToken ct)
     {
         var data = await _store.GetAsync(content.Key.ToString(), ct);
         var defaults = await _doctypeDefaultStore.GetAsync(content.ContentType.Alias, ct);
-        var usableDefaults = defaults is { Enabled: true } && !string.IsNullOrWhiteSpace(defaults.SchemaType) ? defaults : null;
+        var usableDefaults = defaults is { Enabled: true } ? defaults : null;
 
-        // Fall back to doctype defaults.
+        List<JsonLdSchemaEntry> entries;
         if (data is null)
         {
-            if (usableDefaults is null) return (null, null);
-            data = new JsonLdMappingData
+            if (usableDefaults is null) return [];
+            entries = usableDefaults.Schemas;
+        }
+        else if (!data.Enabled)
+        {
+            return [];
+        }
+        else
+        {
+            entries = usableDefaults is null ? data.Schemas : InheritDefaults(data.Schemas, usableDefaults.Schemas);
+        }
+
+        var pageUrl = PageUrl(content);
+        var usedIds = new HashSet<string>();
+        var result = new List<ResolvedEntry>();
+        foreach (var entry in entries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.SchemaType)) continue;
+
+            // jsonLdTerm → value lookup; references to other schemas are linked afterwards.
+            var values = ResolveValues(content, entry.Mappings.Where(m => !IsReference(m)));
+            var schema = BuildSchema(entry.SchemaType, values);
+            if (schema is null) continue;
+
+            if (pageUrl is not null)
             {
-                DocumentUnique = content.Key.ToString(),
-                SchemaType = usableDefaults.SchemaType,
-                Enabled = usableDefaults.Enabled,
-                Mappings = usableDefaults.Mappings,
-            };
+                var baseId = $"{pageUrl}#{entry.SchemaType.ToLowerInvariant()}";
+                var id = baseId;
+                for (var n = 2; !usedIds.Add(id); n++) id = $"{baseId}-{n}";
+                schema.Id = id;
+            }
+            result.Add(new ResolvedEntry(entry, schema));
         }
-        else if (!data.Enabled || string.IsNullOrWhiteSpace(data.SchemaType))
+        return result;
+    }
+
+    /// <summary>The page decides which schemas exist. Where one has the same type as a default, it overrides individual terms and inherits the rest.</summary>
+    private static List<JsonLdSchemaEntry> InheritDefaults(List<JsonLdSchemaEntry> page, List<JsonLdSchemaEntry> defaults)
+    {
+        var unused = defaults.ToList();
+        return page.Select(e =>
         {
-            return (null, null);
-        }
-        else if (usableDefaults is not null
-                 && string.Equals(usableDefaults.SchemaType, data.SchemaType, StringComparison.OrdinalIgnoreCase))
-        {
-            // Same schema type: the page overrides individual terms and inherits the rest from the doctype defaults.
-            var overridden = data.Mappings
+            var d = unused.FirstOrDefault(x => string.Equals(x.SchemaType, e.SchemaType, StringComparison.OrdinalIgnoreCase));
+            if (d is null) return e;
+            unused.Remove(d);
+
+            var overridden = e.Mappings
                 .Where(m => !string.IsNullOrWhiteSpace(m.PropertyAlias))
                 .Select(m => m.JsonLdTerm)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            data = new JsonLdMappingData
+            return new JsonLdSchemaEntry
             {
-                DocumentUnique = data.DocumentUnique,
-                SchemaType = data.SchemaType,
-                Enabled = data.Enabled,
-                Mappings = [.. usableDefaults.Mappings.Where(m => !overridden.Contains(m.JsonLdTerm)), .. data.Mappings],
+                Id = e.Id,
+                SchemaType = e.SchemaType,
+                Mappings = [.. d.Mappings.Where(m => !overridden.Contains(m.JsonLdTerm)), .. e.Mappings],
             };
-        }
-
-        // jsonLdTerm → value lookup; references to other pages' schemas are linked afterwards.
-        var values = ResolveValues(content, data.Mappings.Where(m => !IsReference(m)));
-
-        SchemaBase? schema = data.SchemaType switch
-        {
-            "Article"        => BuildArticle(values),
-            "BlogPosting"    => BuildBlogPosting(values),
-            "WebPage"        => BuildWebPage(values),
-            "WebSite"        => BuildWebSite(values),
-            "NewsArticle"    => BuildNewsArticle(values),
-            "Product"        => BuildProduct(values),
-            "LocalBusiness"  => BuildLocalBusiness(values),
-            "Event"          => BuildEvent(values),
-            "FAQPage"        => BuildFaqPage(values),
-            "Recipe"         => BuildRecipe(values),
-            "Review"         => BuildReview(values),
-            "VideoObject"    => BuildVideoObject(values),
-            "Person"         => BuildPerson(values),
-            "Organization"   => BuildOrganization(values),
-            "ContactPage"       => BuildContactPage(values),
-            "SearchResultsPage" => BuildSearchResultsPage(values),
-            "HowTo"             => BuildHowTo(values),
-            _                => null,
-        };
-
-        if (schema is not null && PageUrl(content) is { } pageUrl)
-            schema.Id = $"{pageUrl}#{data.SchemaType.ToLowerInvariant()}";
-
-        return (schema, data);
+        }).ToList();
     }
+
+    private static SchemaBase? BuildSchema(string schemaType, Dictionary<string, string> values) => schemaType switch
+    {
+        "Article"           => BuildArticle(values),
+        "BlogPosting"       => BuildBlogPosting(values),
+        "WebPage"           => BuildWebPage(values),
+        "WebSite"           => BuildWebSite(values),
+        "NewsArticle"       => BuildNewsArticle(values),
+        "Product"           => BuildProduct(values),
+        "LocalBusiness"     => BuildLocalBusiness(values),
+        "Event"             => BuildEvent(values),
+        "FAQPage"           => BuildFaqPage(values),
+        "Recipe"            => BuildRecipe(values),
+        "Review"            => BuildReview(values),
+        "VideoObject"       => BuildVideoObject(values),
+        "Person"            => BuildPerson(values),
+        "Organization"      => BuildOrganization(values),
+        "ContactPage"       => BuildContactPage(values),
+        "SearchResultsPage" => BuildSearchResultsPage(values),
+        "HowTo"             => BuildHowTo(values),
+        _                   => null,
+    };
 
     private static bool IsReference(JsonLdPropertyMapping m)
         => m.PropertyAlias?.StartsWith(RefPrefix, StringComparison.Ordinal) == true;
 
+    private static bool TryParseRef(string alias, out Guid key, out string? schemaType)
+    {
+        schemaType = null;
+        var rest = alias[RefPrefix.Length..];
+        var colon = rest.IndexOf(':');
+        if (colon >= 0)
+        {
+            schemaType = rest[(colon + 1)..];
+            rest = rest[..colon];
+        }
+        return Guid.TryParse(rest, out key);
+    }
+
+    private static bool IsType(ResolvedEntry e, string? schemaType)
+        => schemaType is null || string.Equals(e.Entry.SchemaType, schemaType, StringComparison.OrdinalIgnoreCase);
+
     public async Task<JsonLdGraphDocument?> ResolveDocumentAsync(IPublishedContent content, CancellationToken ct = default)
     {
-        var (primary, data) = await ResolveCoreAsync(content, ct);
-        if (primary is null) return null;
+        var entries = await ResolveEntriesAsync(content, ct);
+        if (entries.Count == 0) return null;
 
-        var graph = new List<object> { primary };
+        var graph = new List<object>();
+        var linked = new List<SchemaBase>();
 
-        // Replace links to other pages' schemas with { "@id": … } and add them to this graph.
-        var references = (data?.Mappings ?? []).Where(m => IsReference(m) && !m.JsonLdTerm.Contains('.')).ToList();
-        if (primary.Id is not null && references.Count > 0)
+        foreach (var e in entries)
         {
-            var node = JsonSerializer.SerializeToNode<object>(primary, NodeOptions)!.AsObject();
-            var referenced = new List<SchemaBase>();
+            var references = e.Entry.Mappings.Where(m => IsReference(m) && !m.JsonLdTerm.Contains('.')).ToList();
+            if (e.Schema.Id is null || references.Count == 0)
+            {
+                graph.Add(e.Schema);
+                continue;
+            }
+
+            // Replace links to other schemas with { "@id": … }; schemas from other pages are added to this graph.
+            var node = JsonSerializer.SerializeToNode<object>(e.Schema, NodeOptions)!.AsObject();
             foreach (var r in references)
             {
-                if (!Guid.TryParse(r.PropertyAlias[RefPrefix.Length..], out var key) || key == content.Key) continue;
-                if (_contentCache.GetById(key) is not { } target) continue;
-                var (targetSchema, _) = await ResolveCoreAsync(target, ct);
-                if (targetSchema?.Id is null) continue;
+                if (!TryParseRef(r.PropertyAlias, out var key, out var type)) continue;
 
-                node[r.JsonLdTerm] = new JsonObject { ["@id"] = targetSchema.Id };
-                if (referenced.All(x => x.Id != targetSchema.Id) && targetSchema.Id != primary.Id)
-                    referenced.Add(targetSchema);
+                SchemaBase? target;
+                if (key == content.Key)
+                {
+                    target = entries.FirstOrDefault(x => x != e && IsType(x, type))?.Schema;
+                }
+                else
+                {
+                    if (_contentCache.GetById(key) is not { } targetContent) continue;
+                    target = (await ResolveEntriesAsync(targetContent, ct)).FirstOrDefault(x => IsType(x, type))?.Schema;
+                }
+                if (target?.Id is null) continue;
+
+                node[r.JsonLdTerm] = new JsonObject { ["@id"] = target.Id };
+                if (entries.All(x => x.Schema.Id != target.Id) && linked.All(x => x.Id != target.Id))
+                    linked.Add(target);
             }
-            graph = [node, .. referenced];
+            graph.Add(node);
         }
+        graph.AddRange(linked);
 
         var defaults = await _doctypeDefaultStore.GetAsync(content.ContentType.Alias, ct);
         // Only BreadcrumbList is supported as a sitewide schema; unknown entries are ignored.
@@ -169,10 +224,11 @@ public sealed class SchemaMapService : ISchemaMapService
 
         foreach (var c in all)
         {
-            var (schema, data) = await ResolveCoreAsync(c, ct);
-            if (schema is null || data is null) continue;
-            if (!schemaTypes.Contains(data.SchemaType, StringComparer.OrdinalIgnoreCase)) continue;
-            result.Add(new ReferenceCandidate(c.Key.ToString(), c.Name, data.SchemaType, PageUrl(c)));
+            foreach (var type in (await ResolveEntriesAsync(c, ct)).Select(e => e.Entry.SchemaType).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!schemaTypes.Contains(type, StringComparer.OrdinalIgnoreCase)) continue;
+                result.Add(new ReferenceCandidate(c.Key.ToString(), c.Name, type, PageUrl(c)));
+            }
         }
         return result;
     }

@@ -16,6 +16,7 @@ import {
   SCHEMA_SUB_TYPES,
   SITEWIDE_SCHEMAS,
   type JsonLdPropertyMapping,
+  type JsonLdSchemaEntry,
   type SchemaProperty,
 } from "../types.js";
 
@@ -28,6 +29,7 @@ import "./json-ld-validation-status.element.js";
 import "./json-ld-mapping-row.element.js";
 import "./auto-mapping-tab.element.js";
 import "./schema-mapping-grid.element.js";
+import "./schema-entries-bar.element.js";
 
 /** Panel for editing a content type's default mappings; set `.contentTypeAlias` and `.contentType` to switch target. */
 @customElement("doctype-defaults-panel")
@@ -63,8 +65,11 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
   @state() private _typeError = false;
   @state() private _saving = false;
   @state() private _enabled = false;
+  @state() private _entries: JsonLdSchemaEntry[] = [];
+  @state() private _activeEntryId = "";
   @state() private _schemaType = "";
   @state() private _additionalSchemas: string[] = [];
+  @state() private _dismissedSuggestions: string[] = [];
   @state() private _autoMappingMode = "disabled";
   @state() private _autoMappingSuppressions: string[] = [];
   @state() private _mappings: JsonLdPropertyMapping[] = [];
@@ -81,6 +86,7 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     this.#ctx = undefined;
     this._activeTab = "basic";
     this._typeError = false;
+    this._dismissedSuggestions = [];
 
     if (!this._contentTypeAlias) return;
 
@@ -90,6 +96,8 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     this.observe(this.#ctx.saving, (v) => { this._saving = v ?? false; }, "jsonLdDefaultSaving");
     this.observe(this.#ctx.saveError, (v) => { this._saveError = v; }, "jsonLdDefaultSaveError");
     this.observe(this.#ctx.enabled,    (v) => { this._enabled    = v ?? false; }, "jsonLdDefaultEnabled");
+    this.observe(this.#ctx.entries, (v) => { this._entries = v ?? []; }, "jsonLdDefaultEntries");
+    this.observe(this.#ctx.activeEntryId, (v) => { this._activeEntryId = v ?? ""; }, "jsonLdDefaultActiveEntry");
     this.observe(this.#ctx.schemaType, (v) => { this._schemaType = v ?? ""; }, "jsonLdDefaultSchemaType");
     this.observe(this.#ctx.additionalSchemas, (v) => { this._additionalSchemas = v ?? []; }, "jsonLdDefaultAdditionalSchemas");
     this.observe(this.#ctx.autoMappingMode, (v) => { this._autoMappingMode = v ?? "disabled"; }, "jsonLdDefaultAutoMode");
@@ -195,6 +203,15 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
             this type unless overridden on the page itself. Changes take effect when you press Save.
           </p>
           <uui-box headline="${this.contentType?.name ?? this._contentTypeAlias}">
+            ${when(this._enabled, () => html`
+              <schema-entries-bar
+                .entries=${this._entries}
+                .activeId=${this._activeEntryId}
+                @entry-select=${(e: CustomEvent<{ id: string }>) => this.#ctx?.selectEntry(e.detail.id)}
+                @entry-add=${() => this.#ctx?.addEntry()}
+                @entry-remove=${(e: CustomEvent<{ id: string }>) => this.#ctx?.removeEntry(e.detail.id)}
+              ></schema-entries-bar>
+            `)}
             ${this.#renderTabNavigation()}
             <div class="tab-content">
               ${when(this._activeTab === "basic", () => this.#renderBasicTab())}
@@ -339,6 +356,8 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
         .schemaType=${this._schemaType}
         .contentTypeProperties=${this._propertyTypes}
         .mappings=${this._mappings}
+        .dismissed=${this._dismissedSuggestions}
+        @suggestion-dismiss=${(e: CustomEvent<{ key: string }>) => (this._dismissedSuggestions = [...this._dismissedSuggestions, e.detail.key])}
         .mode=${this._autoMappingMode}
         .suppressions=${this._autoMappingSuppressions}
         @mode-change=${(e: CustomEvent<string>) => this.#ctx?.setAutoMappingMode(e.detail)}

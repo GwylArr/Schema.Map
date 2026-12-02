@@ -22,9 +22,14 @@ import {
 } from "../types.js";
 
 const CUSTOM_VALUE = "__custom__";
+/** uui-select renders its own hidden placeholder option with value "", so a real option can't use "" without the select showing blank. */
+const NONE_VALUE = "__none__";
 
 /** Mapping source prefix for "link to another page's schema". Keep in sync with SchemaMapService.cs. */
 export const REF_PREFIX = "@ref:";
+
+/** `@ref:{pageKey}:{schemaType}`: which schema on which page. */
+const refValue = (c: { key: string; schemaType: string }) => `${REF_PREFIX}${c.key}:${c.schemaType}`;
 
 /** Sub-types that can be satisfied by linking to another page's schema, and which schema types qualify. */
 const REFERENCEABLE: Record<string, string> = {
@@ -80,6 +85,13 @@ export class SchemaMappingGridElement extends UmbLitElement {
     }
   }
 
+  /** Terms where the editor turned down the suggestion; hides it at once, before the parent has caught up. */
+  @state() private _dismissedTerms = new Set<string>();
+
+  override willUpdate(changed: Map<string, unknown>) {
+    if (changed.has("schemaType") && this._dismissedTerms.size > 0) this._dismissedTerms = new Set();
+  }
+
   /** Terms whose select is in "Custom…" mode. */
   @state() private _customTerms = new Set<string>();
 
@@ -102,7 +114,8 @@ export class SchemaMappingGridElement extends UmbLitElement {
     const next = new Set(this._customTerms);
     next.delete(term);
     this._customTerms = next;
-    this.#emit(term, val);
+    if (val === NONE_VALUE) this._dismissedTerms = new Set(this._dismissedTerms).add(term);
+    this.#emit(term, val === NONE_VALUE ? "" : val);
   }
 
   override render() {
@@ -121,14 +134,14 @@ export class SchemaMappingGridElement extends UmbLitElement {
       return html`<span class="container-label">Mapped via sub-properties</span>`;
     }
     const options = [
-      { name: "Define here (sub-properties below)", value: "", selected: !savedRef },
+      { name: "Define here (sub-properties below)", value: NONE_VALUE, selected: !savedRef },
       ...candidates.map((c) => ({
         name: `Link to: ${c.name} (${c.schemaType})`,
-        value: `${REF_PREFIX}${c.key}`,
-        selected: `${REF_PREFIX}${c.key}` === savedRef,
+        value: refValue(c),
+        selected: refValue(c) === savedRef,
       })),
       // A saved link to a page that's no longer listed (unpublished, schema off) stays visible.
-      ...(savedRef && !candidates.some((c) => `${REF_PREFIX}${c.key}` === savedRef)
+      ...(savedRef && !candidates.some((c) => refValue(c) === savedRef)
         ? [{ name: "Link to: (page not found)", value: savedRef, selected: true }]
         : []),
     ];
@@ -137,7 +150,10 @@ export class SchemaMappingGridElement extends UmbLitElement {
         class="prop-select"
         label="Source for ${term}"
         .options=${options}
-        @change=${(e: Event) => this.#emit(term, (e.target as HTMLSelectElement).value)}
+        @change=${(e: Event) => {
+          const val = (e.target as HTMLSelectElement).value;
+          this.#emit(term, val === NONE_VALUE ? "" : val);
+        }}
       ></uui-select>
       ${when(savedRef, () => html`<span class="suggested-badge">Output as an @id link; the page's schema is added to the graph</span>`)}
     `;
@@ -147,14 +163,14 @@ export class SchemaMappingGridElement extends UmbLitElement {
     const term = parentTerm ? `${parentTerm}.${p.term}` : p.term;
     const subProps = p.subType ? (SCHEMA_SUB_TYPES[p.subType] ?? []) : [];
     const saved = this.mappings.find((m) => m.jsonLdTerm === term)?.propertyAlias ?? "";
-    const suggestion = !saved ? this.suggestions[term] : undefined;
+    const suggestion = !saved && !this._dismissedTerms.has(term) ? this.suggestions[term] : undefined;
     const alias = saved || suggestion?.propertyAlias || "";
     const savedRef = saved.startsWith(REF_PREFIX) ? saved : "";
     const known = this.propertyTypes.some((pt) => pt.alias === alias) || isBuiltInAlias(alias);
     const custom = this._customTerms.has(term) || (!!alias && !known);
 
     const options = [
-      { name: "Not mapped", value: "", selected: !alias && !custom },
+      { name: "Not mapped", value: NONE_VALUE, selected: !alias && !custom },
       ...this.propertyTypes.map((pt) => ({
         name: `${pt.name} (${pt.alias})`,
         value: pt.alias,
