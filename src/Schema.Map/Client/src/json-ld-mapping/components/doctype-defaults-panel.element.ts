@@ -612,7 +612,7 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
       }
 
       .enabled-desc {
-        font-size: 0.85em;
+        font-size: 0.875em;
         color: var(--uui-color-text-alt);
       }
 
@@ -643,13 +643,13 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
         border-radius: var(--uui-border-radius);
         overflow-x: auto;
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
         line-height: 1.5;
       }
 
       .validation-message {
         color: var(--uui-color-danger);
-        font-size: 0.85em;
+        font-size: 0.875em;
         margin: var(--uui-size-space-2) 0 0;
       }
 

@@ -1,4 +1,4 @@
-import { a as J, S as H, e as _e, i as Y, f as X, g as be } from "./bundle.manifests-BS1fzswo.js";
+import { a as J, S as H, e as _e, i as Y, f as X, g as be } from "./bundle.manifests-bdmnw8_P.js";
 import { css as P, property as m, customElement as L, html as p, when as v, state as A, repeat as V } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement as M } from "@umbraco-cms/backoffice/lit-element";
 import { UUITextStyles as K } from "@umbraco-cms/backoffice/external/uui";
@@ -53,7 +53,7 @@ function tt(e, t, s, a, i = !1) {
     ]
   };
 }
-const Se = /^\d{4}-\d{2}-\d{2}/, xe = /^https?:\/\//i, Pe = (e) => /date/i.test(e), Le = (e) => e === "url" || e.endsWith(".url");
+const xe = /^\d{4}-\d{2}-\d{2}/, Se = /^https?:\/\//i, Pe = (e) => /date/i.test(e), Le = (e) => e === "url" || e.endsWith(".url");
 function Z(e, t, s, a) {
   for (const i of e) {
     const r = t ? `${t}.${i.term}` : i.term, n = s && i.required;
@@ -79,7 +79,7 @@ function st(e, t, s = {}, a = !1, i = "the sample page") {
       continue;
     }
     const E = s[o];
-    a && (E ? Pe(o) && !Se.test(E) ? n.push(`"${o}" should be an ISO 8601 date (e.g. 2026-11-27), but is "${E}".`) : Le(o) && !xe.test(E) && n.push(`"${o}" should be an absolute URL (starting https://), but is "${E}".`) : w.has(o) ? r.push(`Required property "${o}" is empty on ${i}.`) : n.push(`"${o}" is mapped but has no value on ${i}, so it's left out.`));
+    a && (E ? Pe(o) && !xe.test(E) ? n.push(`"${o}" should be an ISO 8601 date (e.g. 2026-11-27), but is "${E}".`) : Le(o) && !Se.test(E) && n.push(`"${o}" should be an absolute URL (starting https://), but is "${E}".`) : w.has(o) ? r.push(`Required property "${o}" is empty on ${i}.`) : n.push(`"${o}" is mapped but has no value on ${i}, so it's left out.`));
   }
   return { errors: r, warnings: n };
 }
@@ -332,7 +332,7 @@ f.styles = [
       .term-input {
         flex: 1;
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
       }
 
       .property-cell {
@@ -348,7 +348,7 @@ f.styles = [
       }
 
       .container-label {
-        font-size: 0.8em;
+        font-size: 0.875em;
         color: var(--uui-color-text-alt);
         font-style: italic;
       }
@@ -389,7 +389,7 @@ var We = Object.defineProperty, Ne = Object.getOwnPropertyDescriptor, de = (e) =
     (n = e[r]) && (i = (a ? n(t, s, i) : n(i)) || i);
   return a && i && We(t, s, i), i;
 }, Be = (e, t, s) => t.has(e) || de("Cannot " + s), Je = (e, t, s) => t.has(e) ? de("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), T = (e, t, s) => (Be(e, t, "access private method"), s), _, I, me, he, B;
-const ve = "__custom__", S = "__none__", fe = "@ref:", k = (e) => `${fe}${e.key}:${e.schemaType}`, ge = {
+const ve = "__custom__", x = "__none__", fe = "@ref:", k = (e) => `${fe}${e.key}:${e.schemaType}`, ge = {
   Organization: "Organization,LocalBusiness",
   Person: "Person"
 }, q = /* @__PURE__ */ new Map();
@@ -440,14 +440,14 @@ me = function(e, t) {
     return;
   }
   const a = new Set(this._customTerms);
-  a.delete(e), this._customTerms = a, s === S && (this._dismissedTerms = new Set(this._dismissedTerms).add(e)), T(this, _, I).call(this, e, s === S ? "" : s);
+  a.delete(e), this._customTerms = a, s === x && (this._dismissedTerms = new Set(this._dismissedTerms).add(e)), T(this, _, I).call(this, e, s === x ? "" : s);
 };
 he = function(e, t, s) {
   const a = this._candidates[e.subType ?? ""] ?? [];
   if (!(e.subType in ge))
     return p`<span class="container-label">Mapped via sub-properties</span>`;
   const i = [
-    { name: "Define here (sub-properties below)", value: S, selected: !s },
+    { name: "Define here (sub-properties below)", value: x, selected: !s },
     ...a.map((r) => ({
       name: `Link to: ${r.name} (${r.schemaType})`,
       value: k(r),
@@ -463,7 +463,7 @@ he = function(e, t, s) {
         .options=${i}
         @change=${(r) => {
     const n = r.target.value;
-    T(this, _, I).call(this, t, n === S ? "" : n);
+    T(this, _, I).call(this, t, n === x ? "" : n);
   }}
       ></uui-select>
       ${v(s, () => p`<span class="suggested-badge">Output as an @id link; the page's schema is added to the graph</span>`)}
@@ -471,7 +471,7 @@ he = function(e, t, s) {
 };
 B = function(e, t, s) {
   const a = s ? `${s}.${e.term}` : e.term, i = e.subType ? J[e.subType] ?? [] : [], r = this.mappings.find((c) => c.jsonLdTerm === a)?.propertyAlias ?? "", n = !r && !this._dismissedTerms.has(a) ? this.suggestions[a] : void 0, l = r || n?.propertyAlias || "", u = r.startsWith(fe) ? r : "", w = this.propertyTypes.some((c) => c.alias === l) || Y(l), d = this._customTerms.has(a) || !!l && !w, o = [
-    { name: "Not mapped", value: S, selected: !l && !d },
+    { name: "Not mapped", value: x, selected: !l && !d },
     ...this.propertyTypes.map((c) => ({
       name: `${c.name} (${c.alias})`,
       value: c.alias,
@@ -528,6 +528,7 @@ B = function(e, t, s) {
     n,
     () => p`
                     <span class="suggested-badge">
+                      <uui-icon name="icon-wand"></uui-icon>
                       Suggested · ${Math.round(n.confidence * 100)}% · not applied yet
                     </span>
                   `
@@ -605,19 +606,19 @@ g.styles = [
 
       .schema-prop-term {
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
         white-space: nowrap;
       }
 
       .schema-prop-label { font-size: 0.875em; font-weight: 600; white-space: nowrap; }
-      .schema-prop-desc { font-size: 0.8em; color: var(--uui-color-text-alt); }
+      .schema-prop-desc { font-size: 0.875em; color: var(--uui-color-text-alt); }
 
-      .container-label { font-size: 0.8em; color: var(--uui-color-text-alt); font-style: italic; }
+      .container-label { font-size: 0.875em; color: var(--uui-color-text-alt); font-style: italic; }
 
-      .suggested-badge { font-size: 0.75em; color: var(--uui-color-warning-standalone); }
+      .suggested-badge { font-size: 0.875em; color: var(--uui-color-text-alt); }
 
       .sub-type-badge {
-        font-size: 0.75em;
+        font-size: 0.875em;
         font-family: var(--uui-font-monospace, monospace);
         color: var(--uui-color-interactive);
         background: var(--uui-color-surface-alt);
@@ -661,7 +662,7 @@ var Ve = Object.defineProperty, Ge = Object.getOwnPropertyDescriptor, ye = (e) =
     (n = e[r]) && (i = (a ? n(t, s, i) : n(i)) || i);
   return a && i && Ve(t, s, i), i;
 }, Fe = (e, t, s) => t.has(e) || ye("Cannot " + s), Ye = (e, t, s) => t.has(e) ? ye("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), j = (e, t, s) => (Fe(e, t, "access private method"), s), C, O;
-let x = class extends M {
+let S = class extends M {
   constructor() {
     super(...arguments), Ye(this, C), this.entries = [], this.activeId = "";
   }
@@ -709,7 +710,7 @@ C = /* @__PURE__ */ new WeakSet();
 O = function(e, t) {
   this.dispatchEvent(new CustomEvent(e, { detail: { id: t }, bubbles: !0, composed: !0 }));
 };
-x.styles = [
+S.styles = [
   K,
   P`
       .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--uui-size-space-2); }
@@ -718,15 +719,15 @@ x.styles = [
 ];
 G([
   m({ attribute: !1 })
-], x.prototype, "entries", 2);
+], S.prototype, "entries", 2);
 G([
   m({ attribute: !1 })
-], x.prototype, "activeId", 2);
-x = G([
+], S.prototype, "activeId", 2);
+S = G([
   L("schema-entries-bar")
-], x);
+], S);
 export {
   tt as b,
   st as v
 };
-//# sourceMappingURL=schema-entries-bar.element-D75DmKBx.js.map
+//# sourceMappingURL=schema-entries-bar.element-BF81YauJ.js.map

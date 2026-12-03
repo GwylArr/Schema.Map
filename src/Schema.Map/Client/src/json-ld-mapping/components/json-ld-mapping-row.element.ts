@@ -213,7 +213,7 @@ export class JsonLdMappingRowElement extends UmbLitElement {
       .term-input {
         flex: 1;
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
       }
 
       .property-cell {
@@ -229,7 +229,7 @@ export class JsonLdMappingRowElement extends UmbLitElement {
       }
 
       .container-label {
-        font-size: 0.8em;
+        font-size: 0.875em;
         color: var(--uui-color-text-alt);
         font-style: italic;
       }

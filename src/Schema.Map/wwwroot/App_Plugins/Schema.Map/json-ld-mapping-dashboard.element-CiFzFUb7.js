@@ -4,12 +4,12 @@ import { j as P } from "./json-ld-dashboard-selection.store-DY3sNKc4.js";
 import { UUITextStyles as ee } from "@umbraco-cms/backoffice/external/uui";
 import { combineLatest as je } from "@umbraco-cms/backoffice/external/rxjs";
 import { UMB_CURRENT_USER_CONTEXT as Ne } from "@umbraco-cms/backoffice/current-user";
-import { b as Ie, c as Ve, h as Je, a as te, S as se, d as Ue } from "./bundle.manifests-BS1fzswo.js";
+import { b as Ie, c as Ve, h as Je, a as te, S as se, d as Ue } from "./bundle.manifests-bdmnw8_P.js";
 import { umbHttpClient as I } from "@umbraco-cms/backoffice/http-client";
 import { UmbControllerBase as Be } from "@umbraco-cms/backoffice/class-api";
 import { UmbStringState as j, UmbBooleanState as N, UmbArrayState as K, UmbObjectState as We } from "@umbraco-cms/backoffice/observable-api";
 import { S as Re } from "./schema-entries.model-DAKgoDlB.js";
-import { b as Ye, v as Fe } from "./schema-entries-bar.element-D75DmKBx.js";
+import { b as Ye, v as Fe } from "./schema-entries-bar.element-BF81YauJ.js";
 function He(e, t) {
   e.consumeContext(Ne, (s) => {
     s && e.observe(
@@ -343,7 +343,7 @@ b.styles = [
       .modes { display: flex; flex-direction: column; gap: var(--uui-size-space-3); }
       .mode { display: flex; align-items: flex-start; gap: var(--uui-size-space-3); cursor: pointer; }
       .mode-text { display: flex; flex-direction: column; }
-      .description-text { font-size: 0.85em; }
+      .description-text { font-size: 0.875em; }
       code { font-family: var(--uui-font-monospace, monospace); background: var(--uui-color-surface-alt); padding: 0 4px; border-radius: 3px; }
       ul { list-style: none; margin: 0 0 var(--uui-size-space-3); padding: 0; }
       .suppressions li { display: flex; align-items: center; justify-content: space-between; padding: var(--uui-size-space-2) 0; border-bottom: 1px solid var(--uui-color-border); }
@@ -878,7 +878,7 @@ c.styles = [
       }
 
       .enabled-desc {
-        font-size: 0.85em;
+        font-size: 0.875em;
         color: var(--uui-color-text-alt);
       }
 
@@ -909,13 +909,13 @@ c.styles = [
         border-radius: var(--uui-border-radius);
         overflow-x: auto;
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
         line-height: 1.5;
       }
 
       .validation-message {
         color: var(--uui-color-danger);
-        font-size: 0.85em;
+        font-size: 0.875em;
         margin: var(--uui-size-space-2) 0 0;
       }
 
@@ -1147,4 +1147,4 @@ export {
   x as JsonLdMappingDashboardElement,
   vt as default
 };
-//# sourceMappingURL=json-ld-mapping-dashboard.element-DaxlNurj.js.map
+//# sourceMappingURL=json-ld-mapping-dashboard.element-CiFzFUb7.js.map

@@ -455,7 +455,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
         border-radius: var(--uui-border-radius);
         overflow-x: auto;
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
         line-height: 1.5;
       }
 
@@ -485,7 +485,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
       }
 
       .enabled-desc {
-        font-size: 0.85em;
+        font-size: 0.875em;
         color: var(--uui-color-text-alt);
       }
 
@@ -552,7 +552,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
 
       .schema-prop-term {
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
         color: var(--uui-color-text);
         white-space: nowrap;
       }
@@ -565,12 +565,12 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
       }
 
       .schema-prop-desc {
-        font-size: 0.8em;
+        font-size: 0.875em;
         color: var(--uui-color-text-alt);
       }
 
       .sub-type-badge {
-        font-size: 0.75em;
+        font-size: 0.875em;
         font-family: var(--uui-font-monospace, monospace);
         color: var(--uui-color-interactive);
         background: var(--uui-color-surface-alt);
@@ -597,7 +597,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font-size: 0.8em;
+        font-size: 0.875em;
         color: var(--uui-color-positive);
         padding: 2px 8px;
         white-space: nowrap;

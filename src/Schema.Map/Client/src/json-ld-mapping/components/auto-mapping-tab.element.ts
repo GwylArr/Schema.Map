@@ -221,7 +221,7 @@ export class AutoMappingTabElement extends UmbLitElement {
       .modes { display: flex; flex-direction: column; gap: var(--uui-size-space-3); }
       .mode { display: flex; align-items: flex-start; gap: var(--uui-size-space-3); cursor: pointer; }
       .mode-text { display: flex; flex-direction: column; }
-      .description-text { font-size: 0.85em; }
+      .description-text { font-size: 0.875em; }
       code { font-family: var(--uui-font-monospace, monospace); background: var(--uui-color-surface-alt); padding: 0 4px; border-radius: 3px; }
       ul { list-style: none; margin: 0 0 var(--uui-size-space-3); padding: 0; }
       .suppressions li { display: flex; align-items: center; justify-content: space-between; padding: var(--uui-size-space-2) 0; border-bottom: 1px solid var(--uui-color-border); }

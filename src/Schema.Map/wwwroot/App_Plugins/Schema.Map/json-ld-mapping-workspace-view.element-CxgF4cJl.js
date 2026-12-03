@@ -2,8 +2,8 @@ import { when as m, html as r, nothing as V, repeat as W, css as B, state as h, 
 import { UUITextStyles as H } from "@umbraco-cms/backoffice/external/uui";
 import { UmbLitElement as F } from "@umbraco-cms/backoffice/lit-element";
 import { umbHttpClient as Y } from "@umbraco-cms/backoffice/http-client";
-import { J as K, S as X, a as Q } from "./bundle.manifests-BS1fzswo.js";
-import { b as Z, v as ee } from "./schema-entries-bar.element-D75DmKBx.js";
+import { J as K, S as X, a as Q } from "./bundle.manifests-bdmnw8_P.js";
+import { b as Z, v as ee } from "./schema-entries-bar.element-BF81YauJ.js";
 var te = Object.defineProperty, se = Object.getOwnPropertyDescriptor, w = (e) => {
   throw TypeError(e);
 }, u = (e, t, s, n) => {
@@ -361,7 +361,7 @@ l.styles = [
         border-radius: var(--uui-border-radius);
         overflow-x: auto;
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
         line-height: 1.5;
       }
 
@@ -391,7 +391,7 @@ l.styles = [
       }
 
       .enabled-desc {
-        font-size: 0.85em;
+        font-size: 0.875em;
         color: var(--uui-color-text-alt);
       }
 
@@ -458,7 +458,7 @@ l.styles = [
 
       .schema-prop-term {
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
         color: var(--uui-color-text);
         white-space: nowrap;
       }
@@ -471,12 +471,12 @@ l.styles = [
       }
 
       .schema-prop-desc {
-        font-size: 0.8em;
+        font-size: 0.875em;
         color: var(--uui-color-text-alt);
       }
 
       .sub-type-badge {
-        font-size: 0.75em;
+        font-size: 0.875em;
         font-family: var(--uui-font-monospace, monospace);
         color: var(--uui-color-interactive);
         background: var(--uui-color-surface-alt);
@@ -503,7 +503,7 @@ l.styles = [
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font-size: 0.8em;
+        font-size: 0.875em;
         color: var(--uui-color-positive);
         padding: 2px 8px;
         white-space: nowrap;
@@ -584,4 +584,4 @@ export {
   l as JsonLdMappingWorkspaceViewElement,
   ce as default
 };
-//# sourceMappingURL=json-ld-mapping-workspace-view.element-c5OHWZ8g.js.map
+//# sourceMappingURL=json-ld-mapping-workspace-view.element-CxgF4cJl.js.map

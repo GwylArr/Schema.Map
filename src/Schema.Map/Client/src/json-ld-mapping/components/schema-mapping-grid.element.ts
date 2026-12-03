@@ -231,6 +231,7 @@ export class SchemaMappingGridElement extends UmbLitElement {
                   suggestion,
                   () => html`
                     <span class="suggested-badge">
+                      <uui-icon name="icon-wand"></uui-icon>
                       Suggested · ${Math.round(suggestion!.confidence * 100)}% · not applied yet
                     </span>
                   `,
@@ -309,19 +310,19 @@ export class SchemaMappingGridElement extends UmbLitElement {
 
       .schema-prop-term {
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
         white-space: nowrap;
       }
 
       .schema-prop-label { font-size: 0.875em; font-weight: 600; white-space: nowrap; }
-      .schema-prop-desc { font-size: 0.8em; color: var(--uui-color-text-alt); }
+      .schema-prop-desc { font-size: 0.875em; color: var(--uui-color-text-alt); }
 
-      .container-label { font-size: 0.8em; color: var(--uui-color-text-alt); font-style: italic; }
+      .container-label { font-size: 0.875em; color: var(--uui-color-text-alt); font-style: italic; }
 
-      .suggested-badge { font-size: 0.75em; color: var(--uui-color-warning-standalone); }
+      .suggested-badge { font-size: 0.875em; color: var(--uui-color-text-alt); }
 
       .sub-type-badge {
-        font-size: 0.75em;
+        font-size: 0.875em;
         font-family: var(--uui-font-monospace, monospace);
         color: var(--uui-color-interactive);
         background: var(--uui-color-surface-alt);
