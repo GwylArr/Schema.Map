@@ -8,6 +8,7 @@ import {
   when,
 } from "@umbraco-cms/backoffice/external/lit";
 import { UUITextStyles } from "@umbraco-cms/backoffice/external/uui";
+import { observeCanEditDefaults } from "../../permissions/can-edit-defaults.js";
 import { umbHttpClient } from "@umbraco-cms/backoffice/http-client";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type";
@@ -61,6 +62,8 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
 
   @state() private _saveError?: string;
   @state() private _dirty = false;
+  @state() private _canEdit = false;
+
   /** Set when Save is pressed with JSON-LD enabled but no schema type chosen. */
   @state() private _typeError = false;
   @state() private _saving = false;
@@ -79,6 +82,11 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
   #sampleTimer?: ReturnType<typeof setTimeout>;
   #sampleRequest = 0;
   @state() private _activeTab: "basic" | "auto-mapping" | "manual" = "basic";
+
+  constructor() {
+    super();
+    observeCanEditDefaults(this, (can) => { this._canEdit = can; });
+  }
 
   #initializeContext() {
     // Tear down any previous context so its controller/state don't linger.
@@ -202,6 +210,12 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
             Default JSON-LD schema mappings for this content type. They apply to all content of
             this type unless overridden on the page itself. Changes take effect when you press Save.
           </p>
+          ${when(!this._canEdit, () => html`
+            <p class="read-only" role="status">
+              <uui-icon name="icon-lock"></uui-icon>
+              You can view these defaults but don't have permission to edit them.
+            </p>
+          `)}
           <uui-box headline="${this.contentType?.name ?? this._contentTypeAlias}">
             ${when(this._enabled, () => html`
               <schema-entries-bar
@@ -213,7 +227,7 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
               ></schema-entries-bar>
             `)}
             ${this.#renderTabNavigation()}
-            <div class="tab-content">
+            <div class="tab-content" ?inert=${!this._canEdit}>
               ${when(this._activeTab === "basic", () => this.#renderBasicTab())}
               ${when(this._activeTab === "auto-mapping", () => this.#renderAutoMappingTab())}
               ${when(this._activeTab === "manual", () => this.#renderManualTab())}
@@ -283,7 +297,7 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
           color="positive"
           label="Save"
           .state=${this._saving ? "waiting" : undefined}
-          ?disabled=${!this._dirty && !this._saveError}
+          ?disabled=${!this._canEdit || (!this._dirty && !this._saveError)}
           @click=${this.#onSave}
         >Save</uui-button>
       </umb-footer-layout>
@@ -527,6 +541,17 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     UUITextStyles,
     css`
       :host { display: block; height: 100%; }
+
+      .read-only {
+        display: flex;
+        align-items: center;
+        gap: var(--uui-size-space-2);
+        margin: 0 0 var(--uui-size-space-4);
+        padding: var(--uui-size-space-3) var(--uui-size-space-4);
+        background: var(--uui-color-surface-alt);
+        border-radius: var(--uui-border-radius);
+        color: var(--uui-color-text-alt);
+      }
 
       .intro {
         color: var(--uui-color-text-alt);

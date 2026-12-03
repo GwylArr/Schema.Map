@@ -6,11 +6,30 @@ const s = [
     type: "backofficeEntryPoint",
     js: () => import("./entrypoint-BGyhxlLD.js")
   }
-], i = "Schema.Map.Section", l = "Schema.Map.WorkspaceView.JsonLdMapping", h = new t(
+], l = "schema-map", o = "Schema.Map.EditDefaults", n = [
+  {
+    type: "entityUserPermission",
+    alias: "Schema.Map.EntityUserPermission.EditDefaults",
+    name: "Schema.Map Edit Defaults Permission",
+    forEntityTypes: [l],
+    meta: {
+      verbs: [o],
+      label: "Edit content type defaults",
+      description: "Create, change and delete the JSON-LD defaults in the Schema.Map section"
+    }
+  },
+  {
+    type: "localization",
+    alias: "Schema.Map.Localization.En",
+    name: "Schema.Map English",
+    meta: { culture: "en" },
+    js: () => import("./en-ZgRsUbQv.js")
+  }
+], i = "Schema.Map.Section", d = "Schema.Map.WorkspaceView.JsonLdMapping", S = new t(
   "JsonLdMappingWorkspaceViewContext"
-), g = new t(
+), L = new t(
   "JsonLdDoctypeDefaultContext"
-), q = [
+), T = [
   { label: "Article", value: "Article" },
   { label: "BlogPosting", value: "BlogPosting" },
   { label: "ContactPage", value: "ContactPage" },
@@ -26,7 +45,7 @@ const s = [
   { label: "SearchResultsPage", value: "SearchResultsPage" },
   { label: "WebPage", value: "WebPage" },
   { label: "WebSite", value: "WebSite" }
-], o = {
+], c = {
   Person: [
     { term: "name", label: "Name", required: !0, description: "Full name of the person" },
     { term: "url", label: "URL", required: !1, description: "URL of the person's profile page" },
@@ -70,7 +89,7 @@ const s = [
     { term: "bestRating", label: "Best Rating", required: !1, description: "Highest rating value possible (default 5)" },
     { term: "worstRating", label: "Worst Rating", required: !1, description: "Lowest rating value possible (default 1)" }
   ]
-}, n = {
+}, u = {
   Article: [
     { term: "headline", label: "Headline", required: !0, description: "Title of the article (max 110 chars for Google)" },
     { term: "image", label: "Image", required: !0, description: "Representative image URL for the article", subType: "ImageObject" },
@@ -271,15 +290,15 @@ const s = [
     { term: "potentialAction", label: "Potential Action", required: !1, description: "SearchAction for sitelinks search box" },
     { term: "inLanguage", label: "Language", required: !1, description: "Language of the website (e.g. en-GB)" }
   ]
-}, L = [
+}, y = [
   .../* @__PURE__ */ new Set([
-    ...Object.values(n).flat().map((e) => e.term),
-    ...Object.values(o).flat().map((e) => e.term)
+    ...Object.values(u).flat().map((e) => e.term),
+    ...Object.values(c).flat().map((e) => e.term)
   ])
-].sort(), T = [
+].sort(), P = [
   { type: "BreadcrumbList", label: "BreadcrumbList", description: "Breadcrumb trail built automatically from the page's ancestors" }
 ];
-function S(e, r) {
+function R(e, r) {
   return e.status !== 204 && !!r && typeof r == "object" && Object.keys(r).length > 0;
 }
 const a = [
@@ -290,22 +309,22 @@ const a = [
   // Size of the media item picked for the sibling "<prefix>.url" row.
   { alias: "@mediaWidth", name: "Image width (umbracoWidth)", appliesTo: /\.width$/ },
   { alias: "@mediaHeight", name: "Image height (umbracoHeight)", appliesTo: /\.height$/ }
-], y = (e) => a.filter((r) => !r.appliesTo || r.appliesTo.test(e)), R = (e) => a.some((r) => r.alias === e), d = {
+], O = (e) => a.filter((r) => !r.appliesTo || r.appliesTo.test(e)), D = (e) => a.some((r) => r.alias === e), p = {
   type: "workspaceContext",
   alias: "Schema.Map.WorkspaceContext.JsonLdMapping",
   name: "JSON-LD Mapping Workspace Context",
-  api: () => import("./json-ld-mapping.context-CsYXa6i0.js"),
+  api: () => import("./json-ld-mapping.context-BCOlcyAD.js"),
   conditions: [
     {
       alias: "Umb.Condition.WorkspaceAlias",
       match: "Umb.Workspace.Document"
     }
   ]
-}, u = {
+}, m = {
   type: "workspaceView",
-  alias: l,
+  alias: d,
   name: "JSON-LD Mapping",
-  js: () => import("./json-ld-mapping-workspace-view.element-kwNPR-1E.js"),
+  js: () => import("./json-ld-mapping-workspace-view.element-c5OHWZ8g.js"),
   weight: 50,
   meta: {
     label: "JSON-LD",
@@ -318,7 +337,7 @@ const a = [
       match: "Umb.Workspace.Document"
     }
   ]
-}, c = {
+}, b = {
   type: "section",
   alias: i,
   name: "Schema.Map",
@@ -326,12 +345,18 @@ const a = [
   meta: {
     label: "Schema.Map",
     pathname: "schema-map"
-  }
-}, p = {
+  },
+  conditions: [
+    {
+      alias: "Umb.Condition.SectionUserPermission",
+      match: i
+    }
+  ]
+}, f = {
   type: "dashboard",
   alias: "Schema.Map.Dashboard.JsonLdDefaults",
   name: "JSON-LD Mapping Defaults",
-  js: () => import("./json-ld-mapping-dashboard.element-D06Z7Sp_.js"),
+  js: () => import("./json-ld-mapping-dashboard.element-DaxlNurj.js"),
   meta: {
     label: "JSON-LD Defaults",
     pathname: "json-ld-defaults"
@@ -342,7 +367,7 @@ const a = [
       match: i
     }
   ]
-}, m = {
+}, h = {
   type: "sectionSidebarApp",
   alias: "Schema.Map.SectionSidebarApp.ContentTypes",
   name: "JSON-LD Content Types Sidebar",
@@ -354,27 +379,29 @@ const a = [
       match: i
     }
   ]
-}, b = [
-  c,
-  d,
-  u,
+}, g = [
+  b,
   p,
-  m
-], P = [
+  m,
+  f,
+  h
+], I = [
   ...s,
-  ...b
+  ...g,
+  ...n
 ];
 export {
-  h as J,
-  n as S,
-  o as a,
-  g as b,
-  T as c,
-  q as d,
-  y as e,
-  L as f,
-  S as h,
-  R as i,
-  P as m
+  S as J,
+  u as S,
+  c as a,
+  o as b,
+  L as c,
+  P as d,
+  T as e,
+  O as f,
+  y as g,
+  R as h,
+  D as i,
+  I as m
 };
-//# sourceMappingURL=bundle.manifests-I3JP_-j9.js.map
+//# sourceMappingURL=bundle.manifests-BS1fzswo.js.map

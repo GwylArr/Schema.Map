@@ -1,0 +1,1 @@
+{"version":3,"file":"en-ZgRsUbQv.js","sources":["../../../Client/src/permissions/en.ts"],"sourcesContent":["export default {\n  user: {\n    \"permissionsEntityGroup_schema-map\": \"Schema.Map permissions\",\n  },\n};\n"],"names":["en"],"mappings":"AAAA,MAAAA,IAAe;AAAA,EACb,MAAM;AAAA,IACJ,qCAAqC;AAAA,EAAA;AAEzC;"}

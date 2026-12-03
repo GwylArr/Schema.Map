@@ -9,6 +9,8 @@ using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Api.Management.OpenApi;
 using Umbraco.Cms.Api.Common.OpenApi;
+using Microsoft.AspNetCore.Authorization;
+using Schema.Map.Authorization;
 using Schema.Map.Services;
 
 namespace Schema.Map.Composers
@@ -20,6 +22,13 @@ namespace Schema.Map.Composers
             builder.Services.AddSingleton<IMappingStore, MappingStore>();
             builder.Services.AddSingleton<IDoctypeDefaultStore, DoctypeDefaultStore>();
             builder.Services.AddScoped<ISchemaMapService, SchemaMapService>();
+
+            builder.Services.AddSingleton<IAuthorizationHandler, SchemaMapPermissionHandler>();
+            builder.Services.AddAuthorization(o =>
+            {
+                o.AddPolicy(SchemaMapPermissions.Policies.EditDefaults, p =>
+                    p.Requirements.Add(new SchemaMapPermissionRequirement(SchemaMapPermissions.EditDefaults)));
+            });
 
             // Tag helpers are discovered via @addTagHelper in the consuming site's _ViewImports.cshtml.
 

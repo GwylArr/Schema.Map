@@ -1,6 +1,8 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Schema.Map.Authorization;
 using Schema.Map.Models;
 using Schema.Map.Services;
 using Umbraco.Cms.Core.PublishedCache;
@@ -127,6 +129,7 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         => Ok(_schemaMapService.ResolveSampleValues(contentTypeAlias, mappings ?? []));
 
     [HttpPost(Constants.Routes.DoctypeDefaultsSave)]
+    [Authorize(Policy = SchemaMapPermissions.Policies.EditDefaults)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SaveDoctypeDefault([FromBody] JsonLdDoctypeDefaultData data, CancellationToken ct)
@@ -139,6 +142,7 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
     }
 
     [HttpDelete(Constants.Routes.DoctypeDefaultsDelete)]
+    [Authorize(Policy = SchemaMapPermissions.Policies.EditDefaults)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> DeleteDoctypeDefault(string contentTypeAlias, CancellationToken ct)
     {

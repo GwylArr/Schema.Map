@@ -42,6 +42,12 @@ const sectionManifest: UmbExtensionManifest = {
     label: "Schema.Map",
     pathname: "schema-map",
   },
+  conditions: [
+    {
+      alias: "Umb.Condition.SectionUserPermission",
+      match: SCHEMA_MAP_SECTION_ALIAS,
+    },
+  ],
 };
 
 const dashboardManifest: UmbExtensionManifest = {
