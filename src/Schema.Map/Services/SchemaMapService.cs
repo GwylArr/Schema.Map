@@ -1,8 +1,12 @@
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Schema.Map.Models;
+using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
+using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.PublishedCache;
@@ -98,7 +102,7 @@ public sealed class SchemaMapService : ISchemaMapService
     }
 
     /// <summary>The page decides which schemas exist. Where one has the same type as a default, it overrides individual terms and inherits the rest.</summary>
-    private static List<JsonLdSchemaEntry> InheritDefaults(List<JsonLdSchemaEntry> page, List<JsonLdSchemaEntry> defaults)
+    internal static List<JsonLdSchemaEntry> InheritDefaults(List<JsonLdSchemaEntry> page, List<JsonLdSchemaEntry> defaults)
     {
         var unused = defaults.ToList();
         return page.Select(e =>
@@ -120,7 +124,7 @@ public sealed class SchemaMapService : ISchemaMapService
         }).ToList();
     }
 
-    private static SchemaBase? BuildSchema(string schemaType, Dictionary<string, string> values) => schemaType switch
+    internal static SchemaBase? BuildSchema(string schemaType, Dictionary<string, string> values) => schemaType switch
     {
         "Article"           => BuildArticle(values),
         "BlogPosting"       => BuildBlogPosting(values),
@@ -142,10 +146,10 @@ public sealed class SchemaMapService : ISchemaMapService
         _                   => null,
     };
 
-    private static bool IsReference(JsonLdPropertyMapping m)
+    internal static bool IsReference(JsonLdPropertyMapping m)
         => m.PropertyAlias?.StartsWith(RefPrefix, StringComparison.Ordinal) == true;
 
-    private static bool TryParseRef(string alias, out Guid key, out string? schemaType)
+    internal static bool TryParseRef(string alias, out Guid key, out string? schemaType)
     {
         schemaType = null;
         var rest = alias[RefPrefix.Length..];
@@ -293,15 +297,82 @@ public sealed class SchemaMapService : ISchemaMapService
 
     /// <summary>The page's culture code (e.g. "en-GB"): the request culture for variant content, otherwise the default language.</summary>
     private string? CultureCode(IPublishedContent content)
-    {
-        if (content.Cultures.Count > 0)
-        {
-            var current = CultureInfo.CurrentUICulture.Name;
-            return content.Cultures.Keys.FirstOrDefault(k => string.Equals(k, current, StringComparison.OrdinalIgnoreCase))
-                   ?? content.Cultures.Keys.First();
-        }
         // The language list is cached in memory, so blocking here is cheap.
-        return _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
+        => ResolveCultureCode(content.Cultures.Keys, CultureInfo.CurrentUICulture.Name,
+            () => _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult());
+
+    /// <summary>
+    /// Pure culture-selection logic, extracted from <see cref="CultureCode"/> for unit testing: given
+    /// a content item's culture keys, picks the current UI culture if present, otherwise the first
+    /// culture, otherwise falls back to the default language. Invariant content still carries a single
+    /// <c>""</c> entry in <c>Cultures</c> (Umbraco's internal placeholder for the invariant culture) —
+    /// excluded here so only real variant culture keys count; otherwise this would return <c>""</c>
+    /// instead of falling back to the default language.
+    /// </summary>
+    internal static string? ResolveCultureCode(
+        IEnumerable<string> cultureKeys,
+        string currentUiCultureName,
+        Func<string?> defaultIsoCode)
+    {
+        var cultures = cultureKeys.Where(k => !string.IsNullOrEmpty(k)).ToList();
+        if (cultures.Count > 0)
+        {
+            return cultures.FirstOrDefault(k => string.Equals(k, currentUiCultureName, StringComparison.OrdinalIgnoreCase))
+                   ?? cultures[0];
+        }
+        return defaultIsoCode();
+    }
+
+    /// <summary>A property alias addressing into a Block Grid/List: "&lt;gridAlias&gt;/&lt;blockElementTypeAlias&gt;/&lt;innerAlias&gt;".</summary>
+    internal static bool TryParseBlockPath(string alias, out string gridAlias, out string elementTypeAlias, out string innerAlias)
+    {
+        gridAlias = elementTypeAlias = innerAlias = string.Empty;
+        var parts = alias.Split('/');
+        if (parts.Length != 3 || parts.Any(string.IsNullOrWhiteSpace)) return false;
+        (gridAlias, elementTypeAlias, innerAlias) = (parts[0], parts[1], parts[2]);
+        return true;
+    }
+
+    /// <summary>The first block of the given element type inside a Block Grid/List property, or null if absent.</summary>
+    private static object? ResolveBlockValue(IPublishedContent content, string gridAlias, string elementTypeAlias, string innerAlias)
+        => content.Value(gridAlias) is System.Collections.IEnumerable items
+            ? SearchBlockItems(items, elementTypeAlias, innerAlias)
+            : null;
+
+    /// <summary>
+    /// Depth-first search through Block Grid/List items for the first matching element type — including inside
+    /// a Block Grid item's own nested Areas (e.g. a "Two Column Layout" block's own Image/Rich Text areas).
+    /// </summary>
+    private static object? SearchBlockItems(System.Collections.IEnumerable items, string elementTypeAlias, string innerAlias)
+    {
+        foreach (var item in items)
+        {
+            var element = item switch
+            {
+                BlockGridItem gridItem => gridItem.Content,
+                BlockListItem listItem => listItem.Content,
+                _                      => null,
+            };
+            if (element is not null && string.Equals(element.ContentType.Alias, elementTypeAlias, StringComparison.OrdinalIgnoreCase))
+                return element.Value(innerAlias);
+
+            if (item is not BlockGridItem { Areas: { } areas }) continue;
+            foreach (var area in areas)
+            {
+                var found = SearchBlockItems(area, elementTypeAlias, innerAlias);
+                if (found is not null) return found;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Strips tags and decodes entities from Rich Text Editor markup, for schema.org properties that expect plain text.</summary>
+    internal static string PlainTextFromHtml(string? markup)
+    {
+        if (string.IsNullOrWhiteSpace(markup)) return string.Empty;
+        var text = Regex.Replace(markup, "<[^>]+>", " ");
+        text = WebUtility.HtmlDecode(text);
+        return Regex.Replace(text, @"\s+", " ").Trim();
     }
 
     private Dictionary<string, string> ResolveValues(
@@ -332,14 +403,19 @@ public sealed class SchemaMapService : ISchemaMapService
                 BuiltInName       => content.Name,
                 BuiltInCreateDate => content.CreateDate,
                 BuiltInUpdateDate => content.UpdateDate,
+                _ when TryParseBlockPath(m.PropertyAlias, out var gridAlias, out var elementTypeAlias, out var innerAlias)
+                                  => ResolveBlockValue(content, gridAlias, elementTypeAlias, innerAlias),
                 _                 => content.Value(m.PropertyAlias),
             };
             if (raw is null) continue;
 
-            if (m.JsonLdTerm.EndsWith(".url", StringComparison.OrdinalIgnoreCase)
-                && (raw as IPublishedContent ?? (raw as IEnumerable<IPublishedContent>)?.FirstOrDefault()) is { } picked)
+            // A media item mapped either to "<prefix>.url" or directly to "<prefix>" itself (e.g. the "image" container) feeds the sibling width/height.
+            if ((raw as IPublishedContent ?? (raw as IEnumerable<IPublishedContent>)?.FirstOrDefault()) is { } picked)
             {
-                media[m.JsonLdTerm[..^".url".Length]] = picked;
+                var prefix = m.JsonLdTerm.EndsWith(".url", StringComparison.OrdinalIgnoreCase)
+                    ? m.JsonLdTerm[..^".url".Length]
+                    : m.JsonLdTerm;
+                media[prefix] = picked;
             }
 
             var str = raw switch
@@ -350,6 +426,8 @@ public sealed class SchemaMapService : ISchemaMapService
                 IEnumerable<string> list                => string.Join(", ", list),
                 IPublishedContent link                  => link.Url(mode: UrlMode.Absolute),
                 IEnumerable<IPublishedContent> links    => links.FirstOrDefault()?.Url(mode: UrlMode.Absolute) ?? string.Empty,
+                // Rich Text Editor properties convert to this (Markup + any inline blocks), not a plain string.
+                IRichTextEditorIntermediateValue rte    => PlainTextFromHtml(rte.Markup),
                 _                                       => raw.ToString() ?? string.Empty,
             };
 
@@ -395,7 +473,7 @@ public sealed class SchemaMapService : ISchemaMapService
     private static string? V(Dictionary<string, string> v, string key)
         => v.TryGetValue(key, out var val) ? val : null;
 
-    private static PersonSchema? BuildPersonSub(Dictionary<string, string> v, string prefix)
+    internal static PersonSchema? BuildPersonSub(Dictionary<string, string> v, string prefix)
     {
         var name = V(v, $"{prefix}.name");
         if (name is null) return null;
@@ -408,7 +486,7 @@ public sealed class SchemaMapService : ISchemaMapService
         };
     }
 
-    private static OrganizationSchema? BuildOrganizationSub(Dictionary<string, string> v, string prefix)
+    internal static OrganizationSchema? BuildOrganizationSub(Dictionary<string, string> v, string prefix)
     {
         var name = V(v, $"{prefix}.name");
         if (name is null) return null;
@@ -420,7 +498,7 @@ public sealed class SchemaMapService : ISchemaMapService
         };
     }
 
-    private static ImageObjectSchema? BuildImageSub(Dictionary<string, string> v, string prefix)
+    internal static ImageObjectSchema? BuildImageSub(Dictionary<string, string> v, string prefix)
     {
         var url = V(v, $"{prefix}.url") ?? V(v, prefix);
         if (url is null) return null;
@@ -432,7 +510,7 @@ public sealed class SchemaMapService : ISchemaMapService
         };
     }
 
-    private static PostalAddressSchema? BuildAddressSub(Dictionary<string, string> v, string prefix)
+    internal static PostalAddressSchema? BuildAddressSub(Dictionary<string, string> v, string prefix)
     {
         var street = V(v, $"{prefix}.streetAddress");
         if (street is null) return null;
@@ -446,7 +524,7 @@ public sealed class SchemaMapService : ISchemaMapService
         };
     }
 
-    private static RatingSchema? BuildRatingSub(Dictionary<string, string> v, string prefix)
+    internal static RatingSchema? BuildRatingSub(Dictionary<string, string> v, string prefix)
     {
         var value = V(v, $"{prefix}.ratingValue");
         if (value is null) return null;
@@ -458,7 +536,7 @@ public sealed class SchemaMapService : ISchemaMapService
         };
     }
 
-    private static OfferSchema? BuildOfferSub(Dictionary<string, string> v, string prefix)
+    internal static OfferSchema? BuildOfferSub(Dictionary<string, string> v, string prefix)
     {
         var price = V(v, $"{prefix}.price");
         if (price is null) return null;
@@ -471,7 +549,7 @@ public sealed class SchemaMapService : ISchemaMapService
         };
     }
 
-    private static ArticleSchema BuildArticle(Dictionary<string, string> v) => new()
+    internal static ArticleSchema BuildArticle(Dictionary<string, string> v) => new()
     {
         Name           = V(v, "name"),
         Url            = V(v, "url"),

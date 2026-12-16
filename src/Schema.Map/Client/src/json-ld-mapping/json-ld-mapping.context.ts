@@ -7,15 +7,21 @@ import {
 } from "@umbraco-cms/backoffice/observable-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
 import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type";
+import { UmbDataTypeDetailRepository } from "@umbraco-cms/backoffice/data-type";
+import { UmbDocumentTypeDetailRepository } from "@umbraco-cms/backoffice/document-type";
 import { umbHttpClient } from "@umbraco-cms/backoffice/http-client";
 import {
   JSON_LD_MAPPING_CONTEXT,
+  type JsonLdBlockPropertyOption,
   type JsonLdMappingData,
   hasBody,
   type JsonLdPropertyMapping,
   type JsonLdSchemaEntry,
 } from "./types.js";
 import { SchemaEntriesModel } from "./schema-entries.model.js";
+
+/** Editor aliases whose configured blocks' element-type properties are also offered as mapping sources. */
+const BLOCK_EDITOR_ALIASES = new Set(["Umbraco.BlockGrid", "Umbraco.BlockList"]);
 
 /** Shape returned by the doctype-defaults API (extends the per-page data with extra schemas). */
 export interface JsonLdDoctypeDefault {
@@ -61,6 +67,11 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
   #propertyTypes = new UmbObjectState<UmbPropertyTypeModel[]>([]);
   readonly propertyTypes = this.#propertyTypes.asObservable();
 
+  /** Properties reachable inside the content type's Block Grid/List properties (first-matching-block only). */
+  #blockPropertyOptions = new UmbObjectState<JsonLdBlockPropertyOption[]>([]);
+  readonly blockPropertyOptions = this.#blockPropertyOptions.asObservable();
+  #blockOptionsToken = 0;
+
   constructor(host: UmbControllerHost) {
     super(host);
 
@@ -85,8 +96,52 @@ export class JsonLdMappingWorkspaceViewContext extends UmbControllerBase {
       // Includes composition/parent properties (ownerContentType has only its own).
       this.observe(ctx.structure.contentTypeProperties, (properties) => {
         this.#propertyTypes.setValue([...(properties ?? [])]);
+        this.#loadBlockPropertyOptions(properties ?? []).catch(console.error);
       }, "_contentTypeProperties");
     });
+  }
+
+  /** For each Block Grid/List property, looks up its configured block element types and lists their properties. */
+  async #loadBlockPropertyOptions(properties: readonly UmbPropertyTypeModel[]): Promise<void> {
+    const token = ++this.#blockOptionsToken;
+    const dataTypeRepo = new UmbDataTypeDetailRepository(this);
+    const docTypeRepo = new UmbDocumentTypeDetailRepository(this);
+    const elementTypeCache = new Map<string, ReturnType<typeof docTypeRepo.requestByUnique>>();
+    const options: JsonLdBlockPropertyOption[] = [];
+
+    for (const prop of properties) {
+      const { data: dataType } = await dataTypeRepo.requestByUnique(prop.dataType.unique);
+      if (token !== this.#blockOptionsToken) return;
+      if (!dataType?.editorAlias || !BLOCK_EDITOR_ALIASES.has(dataType.editorAlias)) continue;
+
+      const blocksConfig = dataType.values?.find((v) => v.alias === "blocks")?.value as
+        | Array<{ contentElementTypeKey: string }>
+        | undefined;
+      if (!blocksConfig?.length) continue;
+
+      const elementTypeKeys = [...new Set(blocksConfig.map((b) => b.contentElementTypeKey))];
+      for (const key of elementTypeKeys) {
+        let request = elementTypeCache.get(key);
+        if (!request) {
+          request = docTypeRepo.requestByUnique(key);
+          elementTypeCache.set(key, request);
+        }
+        const { data: elementType } = await request;
+        if (token !== this.#blockOptionsToken) return;
+        if (!elementType) continue;
+
+        for (const innerProp of elementType.properties ?? []) {
+          options.push({
+            alias: `${prop.alias}/${elementType.alias}/${innerProp.alias}`,
+            gridLabel: prop.name,
+            blockLabel: elementType.name,
+            label: innerProp.name,
+          });
+        }
+      }
+    }
+
+    if (token === this.#blockOptionsToken) this.#blockPropertyOptions.setValue(options);
   }
 
   #contentTypeAlias?: string;

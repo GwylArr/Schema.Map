@@ -37,3 +37,7 @@ Article · BlogPosting · WebPage · WebSite · NewsArticle · Product · LocalB
 ## Source & contributing
 
 [github.com/GwylRichards-CTI/Schema.Map](https://github.com/GwylRichards-CTI/Schema.Map)
+
+## Authors
+
+Gwyl Richards & Kat Dixon

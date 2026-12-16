@@ -46,6 +46,5 @@ Contributions to this package are most welcome! Please read the [Contributing Gu
 
 ## Acknowledgments
 
-I'll finish this properly at some point but undoubtedly the below as I wouldn't be able to make a package without them:
-Lottie Pitcher
-Kevin Jump
+Lottie Pitcher for the starter kit 
+Kevin Jump for the repos and posts on belissima

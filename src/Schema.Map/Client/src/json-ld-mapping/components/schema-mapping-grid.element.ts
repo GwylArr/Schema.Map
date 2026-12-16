@@ -17,12 +17,14 @@ import {
   isBuiltInAlias,
   SCHEMA_TYPE_PROPERTIES,
   SCHEMA_SUB_TYPES,
+  CUSTOM_PROPERTY_VALUE,
+  type JsonLdBlockPropertyOption,
   type JsonLdPropertyMapping,
   type SchemaProperty,
 } from "../types.js";
+import "./property-picker.element.js";
 
-const CUSTOM_VALUE = "__custom__";
-/** uui-select renders its own hidden placeholder option with value "", so a real option can't use "" without the select showing blank. */
+/** uui-select renders its own hidden placeholder option with value "", so a real option can't use "" without the select showing blank; still needed for the "link to another page" uui-select below. */
 const NONE_VALUE = "__none__";
 
 /** Mapping source prefix for "link to another page's schema". Keep in sync with SchemaMapService.cs. */
@@ -71,6 +73,7 @@ export class SchemaMappingGridElement extends UmbLitElement {
   @property({ attribute: false }) schemaType = "";
   @property({ attribute: false }) mappings: JsonLdPropertyMapping[] = [];
   @property({ attribute: false }) propertyTypes: UmbPropertyTypeModel[] = [];
+  @property({ attribute: false }) blockPropertyOptions: JsonLdBlockPropertyOption[] = [];
   @property({ attribute: false }) suggestions: Record<string, TermSuggestion> = {};
 
   /** Pages that can be linked to, by sub-type (e.g. Organization). */
@@ -90,6 +93,31 @@ export class SchemaMappingGridElement extends UmbLitElement {
 
   override willUpdate(changed: Map<string, unknown>) {
     if (changed.has("schemaType") && this._dismissedTerms.size > 0) this._dismissedTerms = new Set();
+    if (changed.has("mappings") || changed.has("schemaType")) this.#cleanupOrphanedImageSubMappings();
+  }
+
+  /**
+   * ImageObject's url/width/height/caption rows aren't shown any more (the container itself is the only
+   * mappable thing now) — clear any mapping still saved on them so they can't silently out-rank the
+   * container's own value, with no row left to see or clear them from.
+   */
+  #cleanupOrphanedImageSubMappings() {
+    for (const container of this.#imageContainerTerms(SCHEMA_TYPE_PROPERTIES[this.schemaType] ?? [], "")) {
+      for (const sp of SCHEMA_SUB_TYPES.ImageObject ?? []) {
+        const subTerm = `${container}.${sp.term}`;
+        if (this.mappings.some((m) => m.jsonLdTerm === subTerm && m.propertyAlias)) this.#emit(subTerm, "");
+      }
+    }
+  }
+
+  #imageContainerTerms(props: SchemaProperty[], prefix: string): string[] {
+    const terms: string[] = [];
+    for (const p of props) {
+      const term = prefix ? `${prefix}.${p.term}` : p.term;
+      if (p.subType === "ImageObject") terms.push(term);
+      else if (p.subType) terms.push(...this.#imageContainerTerms(SCHEMA_SUB_TYPES[p.subType] ?? [], term));
+    }
+    return terms;
   }
 
   /** Terms whose select is in "Custom…" mode. */
@@ -105,17 +133,17 @@ export class SchemaMappingGridElement extends UmbLitElement {
     );
   }
 
-  #onSelectChange(term: string, e: Event) {
-    const val = (e.target as HTMLSelectElement).value;
-    if (val === CUSTOM_VALUE) {
+  #onPropertyPickerChange(term: string, e: CustomEvent<{ value: string }>) {
+    const val = e.detail.value;
+    if (val === CUSTOM_PROPERTY_VALUE) {
       this._customTerms = new Set(this._customTerms).add(term);
       return;
     }
     const next = new Set(this._customTerms);
     next.delete(term);
     this._customTerms = next;
-    if (val === NONE_VALUE) this._dismissedTerms = new Set(this._dismissedTerms).add(term);
-    this.#emit(term, val === NONE_VALUE ? "" : val);
+    if (!val) this._dismissedTerms = new Set(this._dismissedTerms).add(term);
+    this.#emit(term, val);
   }
 
   override render() {
@@ -130,9 +158,14 @@ export class SchemaMappingGridElement extends UmbLitElement {
   /** A container is mapped via its sub-properties, or (Organization/Person) by linking to another page's schema. */
   #renderContainerActions(p: SchemaProperty, term: string, savedRef: string): TemplateResult {
     const candidates = this._candidates[p.subType ?? ""] ?? [];
-    if (!(p.subType! in REFERENCEABLE)) {
+    // A saved link to a page that's no longer listed (unpublished, schema off) stays visible until cleared.
+    const staleRef = !!savedRef && !candidates.some((c) => refValue(c) === savedRef);
+
+    // Nothing to choose between — a one-option dropdown would only confuse, so just state the fact.
+    if (!(p.subType! in REFERENCEABLE) || (candidates.length === 0 && !staleRef)) {
       return html`<span class="container-label">Mapped via sub-properties</span>`;
     }
+
     const options = [
       { name: "Define here (sub-properties below)", value: NONE_VALUE, selected: !savedRef },
       ...candidates.map((c) => ({
@@ -140,10 +173,7 @@ export class SchemaMappingGridElement extends UmbLitElement {
         value: refValue(c),
         selected: refValue(c) === savedRef,
       })),
-      // A saved link to a page that's no longer listed (unpublished, schema off) stays visible.
-      ...(savedRef && !candidates.some((c) => refValue(c) === savedRef)
-        ? [{ name: "Link to: (page not found)", value: savedRef, selected: true }]
-        : []),
+      ...(staleRef ? [{ name: "Link to: (page not found)", value: savedRef, selected: true }] : []),
     ];
     return html`
       <uui-select
@@ -161,28 +191,16 @@ export class SchemaMappingGridElement extends UmbLitElement {
 
   #renderRow(p: SchemaProperty, depth: number, parentTerm: string): TemplateResult {
     const term = parentTerm ? `${parentTerm}.${p.term}` : p.term;
-    const subProps = p.subType ? (SCHEMA_SUB_TYPES[p.subType] ?? []) : [];
+    // ImageObject is mapped as a single property (its url/width/height auto-fill from the picked media item), not via sub-property rows.
+    const subProps = p.subType && p.subType !== "ImageObject" ? (SCHEMA_SUB_TYPES[p.subType] ?? []) : [];
     const saved = this.mappings.find((m) => m.jsonLdTerm === term)?.propertyAlias ?? "";
     const suggestion = !saved && !this._dismissedTerms.has(term) ? this.suggestions[term] : undefined;
     const alias = saved || suggestion?.propertyAlias || "";
     const savedRef = saved.startsWith(REF_PREFIX) ? saved : "";
-    const known = this.propertyTypes.some((pt) => pt.alias === alias) || isBuiltInAlias(alias);
+    const known = this.propertyTypes.some((pt) => pt.alias === alias)
+      || this.blockPropertyOptions.some((b) => b.alias === alias)
+      || isBuiltInAlias(alias);
     const custom = this._customTerms.has(term) || (!!alias && !known);
-
-    const options = [
-      { name: "Not mapped", value: NONE_VALUE, selected: !alias && !custom },
-      ...this.propertyTypes.map((pt) => ({
-        name: `${pt.name} (${pt.alias})`,
-        value: pt.alias,
-        selected: pt.alias === alias && !custom,
-      })),
-      ...builtInsFor(term).map((b) => ({
-        name: b.name,
-        value: b.alias,
-        selected: b.alias === alias && !custom,
-      })),
-      { name: "Custom…", value: CUSTOM_VALUE, selected: custom },
-    ];
 
     return html`
       <div
@@ -200,24 +218,26 @@ export class SchemaMappingGridElement extends UmbLitElement {
           ${p.subType ? html`<span class="sub-type-badge">${p.subType}</span>` : ""}
         </div>
         <div class="schema-prop-actions">
-          ${p.subType
+          ${p.subType && p.subType !== "ImageObject"
             ? this.#renderContainerActions(p, term, savedRef)
             : html`
                 ${when(
                   term !== "inLanguage",
                   () => html`
-                    <uui-select
+                    <property-picker
                       class="prop-select"
                       label="Property for ${term}"
-                      .options=${options}
-                      @change=${(e: Event) => this.#onSelectChange(term, e)}
-                    ></uui-select>
+                      .value=${custom ? "" : alias}
+                      .propertyTypes=${this.propertyTypes}
+                      .blockPropertyOptions=${this.blockPropertyOptions}
+                      .builtIns=${builtInsFor(term)}
+                      @change=${(e: CustomEvent<{ value: string }>) => this.#onPropertyPickerChange(term, e)}
+                    ></property-picker>
                   `,
                 )}
                 ${when(
-                  !alias && /\.(width|height)$/.test(term) &&
-                    this.mappings.some((m) => m.jsonLdTerm === term.replace(/\.(width|height)$/, ".url") && m.propertyAlias),
-                  () => html`<span class="suggested-badge">Uses the image's size automatically</span>`,
+                  p.subType === "ImageObject",
+                  () => html`<span class="suggested-badge">Its url, width and height are filled in automatically</span>`,
                 )}
                 ${when(
                   term === "url" && !alias,

@@ -24,6 +24,24 @@ export interface JsonLdPropertyMapping {
   jsonLdTerm: string;
 }
 
+/**
+ * A property reachable inside a Block Grid/List property's blocks. `alias` is the path
+ * `"<gridPropertyAlias>/<blockElementTypeAlias>/<innerPropertyAlias>"`, resolved against the
+ * *first* matching block on the page — kept in sync with `SchemaMapService.ResolveBlockValue`.
+ */
+export interface JsonLdBlockPropertyOption {
+  alias: string;
+  /** The owning Block Grid/List property's name — the picker's outer group. */
+  gridLabel: string;
+  /** The block element type's name — the picker's inner (expandable) group. */
+  blockLabel: string;
+  /** The inner property's own name. */
+  label: string;
+}
+
+/** Sentinel `propertyAlias` meaning "switch this row to a free-form custom value" — never persisted. */
+export const CUSTOM_PROPERTY_VALUE = "__custom__";
+
 /** One schema node on a page; a page can have several, rendered together in one `@graph`. */
 export interface JsonLdSchemaEntry {
   id: string;

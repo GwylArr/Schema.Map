@@ -16,6 +16,7 @@ import {
   JSON_LD_MAPPING_CONTEXT,
   SCHEMA_TYPE_PROPERTIES,
   SCHEMA_SUB_TYPES,
+  type JsonLdBlockPropertyOption,
   type JsonLdPropertyMapping,
   type JsonLdSchemaEntry,
   type SchemaProperty,
@@ -40,6 +41,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
   @state() private _schemaType = "";
   @state() private _mappings: JsonLdPropertyMapping[] = [];
   @state() private _propertyTypes: UmbPropertyTypeModel[] = [];
+  @state() private _blockPropertyOptions: JsonLdBlockPropertyOption[] = [];
   @state() private _source: "default" | "override" | "none" = "none";
   @state() private _default?: JsonLdDoctypeDefault;
   @state() private _contentTypeName = "";
@@ -67,6 +69,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
       this.observe(ctx.contentTypeName, (v) => { this._contentTypeName = v ?? ""; }, "_contentTypeName");
       this.observe(ctx.resetError,      (v) => { this._resetError      = v; }, "_resetError");
       this.observe(ctx.propertyTypes, (v) => { this._propertyTypes = v ?? []; }, "_propertyTypes");
+      this.observe(ctx.blockPropertyOptions, (v) => { this._blockPropertyOptions = v ?? []; }, "_blockPropertyOptions");
     });
   }
 
@@ -368,6 +371,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
               .schemaType=${this._schemaType}
               .mappings=${this._mappings}
               .propertyTypes=${this._propertyTypes}
+              .blockPropertyOptions=${this._blockPropertyOptions}
               @term-alias-change=${this.#onTermAliasChange}
             ></schema-mapping-grid>
           `,
@@ -391,6 +395,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
                   <json-ld-mapping-row
                     .mapping=${m}
                     .availablePropertyTypes=${this._propertyTypes}
+                    .blockPropertyOptions=${this._blockPropertyOptions}
                     .schemaTerms=${[...typeTerms]}
                     .depth=${this.#depthOf(m.jsonLdTerm)}
                     @mapping-change=${this.#onMappingChange}

@@ -8,9 +8,15 @@ import {
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type";
-import { builtInsFor, SCHEMA_TERMS, isBuiltInAlias, type JsonLdPropertyMapping } from "../types.js";
-
-const CUSTOM_VALUE = "__custom__";
+import {
+  builtInsFor,
+  SCHEMA_TERMS,
+  isBuiltInAlias,
+  CUSTOM_PROPERTY_VALUE,
+  type JsonLdBlockPropertyOption,
+  type JsonLdPropertyMapping,
+} from "../types.js";
+import "./property-picker.element.js";
 
 /** Fires `mapping-change` (detail: { mapping }) and `mapping-remove` (detail: { id }). */
 @customElement("json-ld-mapping-row")
@@ -21,6 +27,10 @@ export class JsonLdMappingRowElement extends UmbLitElement {
   /** All content-type properties (not deduplicated: an alias can appear in many rows). */
   @property({ attribute: false })
   availablePropertyTypes: UmbPropertyTypeModel[] = [];
+
+  /** Properties reachable inside the content type's Block Grid/List properties. */
+  @property({ attribute: false })
+  blockPropertyOptions: JsonLdBlockPropertyOption[] = [];
 
   /** Type-specific schema.org term suggestions. Falls back to SCHEMA_TERMS when empty. */
   @property({ attribute: false })
@@ -44,7 +54,9 @@ export class JsonLdMappingRowElement extends UmbLitElement {
   override firstUpdated() {
     const alias = this.mapping?.propertyAlias;
     if (alias && this.availablePropertyTypes.length > 0) {
-      const found = this.availablePropertyTypes.find((p) => p.alias === alias) || isBuiltInAlias(alias);
+      const found = this.availablePropertyTypes.find((p) => p.alias === alias)
+        || this.blockPropertyOptions.find((b) => b.alias === alias)
+        || isBuiltInAlias(alias);
       if (!found) {
         this._customMode = true;
         this._customDraft = alias;
@@ -56,17 +68,16 @@ export class JsonLdMappingRowElement extends UmbLitElement {
     return this.schemaTerms.length > 0 ? this.schemaTerms : SCHEMA_TERMS;
   }
 
-  #onPropertySelectChange(e: Event) {
-    const val = (e.target as HTMLSelectElement).value;
+  #onPropertyPickerChange(e: CustomEvent<{ value: string }>) {
+    const val = e.detail.value;
 
-    if (val === CUSTOM_VALUE) {
+    if (val === CUSTOM_PROPERTY_VALUE) {
       this._customMode = true;
       this._customDraft = "";
       return;
     }
 
     this._customMode = false;
-    if (!val) return;
     this.#emitChange({ ...this.mapping, propertyAlias: val });
   }
 
@@ -108,21 +119,6 @@ export class JsonLdMappingRowElement extends UmbLitElement {
     const alias = this.mapping.propertyAlias;
     const indentPx = this.depth * 20;
 
-    const propertyOptions = [
-      { name: "Select a property…", value: "", selected: !alias && !this._customMode },
-      ...this.availablePropertyTypes.map((p) => ({
-        name: `${p.name} (${p.alias})`,
-        value: p.alias,
-        selected: p.alias === alias && !this._customMode,
-      })),
-      ...builtInsFor(this.mapping.jsonLdTerm).map((b) => ({
-        name: b.name,
-        value: b.alias,
-        selected: b.alias === alias && !this._customMode,
-      })),
-      { name: "Custom…", value: CUSTOM_VALUE, selected: this._customMode },
-    ];
-
     return html`
       <uui-table-row>
 
@@ -152,11 +148,14 @@ export class JsonLdMappingRowElement extends UmbLitElement {
             ? html`<span class="container-label">Mapped via sub-properties below</span>`
             : html`
               <div class="property-cell">
-                <uui-select
+                <property-picker
                   class="property-select"
-                  .options=${propertyOptions}
-                  @change=${this.#onPropertySelectChange}
-                ></uui-select>
+                  .value=${this._customMode ? "" : alias}
+                  .propertyTypes=${this.availablePropertyTypes}
+                  .blockPropertyOptions=${this.blockPropertyOptions}
+                  .builtIns=${builtInsFor(this.mapping.jsonLdTerm)}
+                  @change=${this.#onPropertyPickerChange}
+                ></property-picker>
 
                 ${when(
                   this._customMode,

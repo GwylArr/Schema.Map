@@ -12,10 +12,10 @@
     <Title>Schema Map</Title>
     <RootNamespace>Schema.Map</RootNamespace>
     <AssemblyName>Schema.Map</AssemblyName>
-    <Description>...</Description>
+    <Description>Lets editors map content properties to schema.org structured data through the Umbraco backoffice, then renders the result as a &lt;script type="application/ld+json"&gt; tag on the front end.</Description>
     <PackageTags>umbraco;umbraco-marketplace</PackageTags>
-    <Authors>Gwyl</Authors>
-    <Copyright>$([System.DateTime]::UtcNow.ToString(`yyyy`)) © Gwyl</Copyright>
+    <Authors>Gwyl Richards, Kat Dixon</Authors>
+    <Copyright>$([System.DateTime]::UtcNow.ToString(`yyyy`)) © Gwyl Richards, Kat Dixon</Copyright>
     <PackageProjectUrl>https://github.com/GwylRichards-CTI/Schema.Map</PackageProjectUrl>
     <RepositoryUrl>https://github.com/GwylRichards-CTI/Schema.Map</RepositoryUrl>
     <PackageReadmeFile>README_nuget.md</PackageReadmeFile>
@@ -23,6 +23,10 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon></PackageIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Schema.Map.Tests.Unit" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Umbraco.Cms.Web.Website" />

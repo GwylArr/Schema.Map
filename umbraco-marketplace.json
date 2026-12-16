@@ -1,14 +1,14 @@
 {
     "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json", 
     "AuthorDetails": {
-      "Name": "Gwyl",
+      "Name": "Gwyl Richards & Kat Dixon",
       "ImageUrl": "https://github.com/GwylRichards-CTI.png"
     },
-    "Category": "",
-    "Description": "",
+    "Category": "Developer Tools",
+    "Description": "Lets editors map content properties to schema.org structured data through the backoffice, then renders the result as a <script type=\"application/ld+json\"> tag on the front end.",
     "LicenseTypes": [ "Free" ],
     "IssueTrackerUrl": "https://github.com/GwylRichards-CTI/Schema.Map/issues",
     "PackageType": "Package",
-    "Tags": [],
+    "Tags": [ "seo", "schema.org", "json-ld", "structured-data" ],
     "Title": "Schema.Map"
   }

@@ -4,12 +4,12 @@ import { j as P } from "./json-ld-dashboard-selection.store-DY3sNKc4.js";
 import { UUITextStyles as ee } from "@umbraco-cms/backoffice/external/uui";
 import { combineLatest as je } from "@umbraco-cms/backoffice/external/rxjs";
 import { UMB_CURRENT_USER_CONTEXT as Ne } from "@umbraco-cms/backoffice/current-user";
-import { b as Ie, c as Ve, h as Je, a as te, S as se, d as Ue } from "./bundle.manifests-bdmnw8_P.js";
+import { b as Ie, c as Ve, h as Je, a as te, S as se, d as Ue } from "./bundle.manifests-DBB4jSVF.js";
 import { umbHttpClient as I } from "@umbraco-cms/backoffice/http-client";
 import { UmbControllerBase as Be } from "@umbraco-cms/backoffice/class-api";
 import { UmbStringState as j, UmbBooleanState as N, UmbArrayState as K, UmbObjectState as We } from "@umbraco-cms/backoffice/observable-api";
 import { S as Re } from "./schema-entries.model-DAKgoDlB.js";
-import { b as Ye, v as Fe } from "./schema-entries-bar.element-BF81YauJ.js";
+import { b as Ye, v as Fe } from "./schema-entries-bar.element-C-nn2xT0.js";
 function He(e, t) {
   e.consumeContext(Ne, (s) => {
     s && e.observe(
@@ -1147,4 +1147,4 @@ export {
   x as JsonLdMappingDashboardElement,
   vt as default
 };
-//# sourceMappingURL=json-ld-mapping-dashboard.element-CiFzFUb7.js.map
+//# sourceMappingURL=json-ld-mapping-dashboard.element-VJBl7EYS.js.map
