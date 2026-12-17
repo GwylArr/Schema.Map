@@ -25,11 +25,11 @@ const s = [
     meta: { culture: "en" },
     js: () => import("./en-ZgRsUbQv.js")
   }
-], i = "Schema.Map.Section", d = "Schema.Map.WorkspaceView.JsonLdMapping", S = new t(
+], i = "Schema.Map.Section", d = "Schema.Map.WorkspaceView.JsonLdMapping", L = new t(
   "JsonLdMappingWorkspaceViewContext"
-), L = new t(
+), S = new t(
   "JsonLdDoctypeDefaultContext"
-), T = "__custom__", y = [
+), T = "@none", y = "__custom__", P = [
   { label: "Article", value: "Article" },
   { label: "BlogPosting", value: "BlogPosting" },
   { label: "ContactPage", value: "ContactPage" },
@@ -290,15 +290,15 @@ const s = [
     { term: "potentialAction", label: "Potential Action", required: !1, description: "SearchAction for sitelinks search box" },
     { term: "inLanguage", label: "Language", required: !1, description: "Language of the website (e.g. en-GB)" }
   ]
-}, P = [
+}, R = [
   .../* @__PURE__ */ new Set([
     ...Object.values(u).flat().map((e) => e.term),
     ...Object.values(c).flat().map((e) => e.term)
   ])
-].sort(), R = [
+].sort(), O = [
   { type: "BreadcrumbList", label: "BreadcrumbList", description: "Breadcrumb trail built automatically from the page's ancestors" }
 ];
-function O(e, r) {
+function A(e, r) {
   return e.status !== 204 && !!r && typeof r == "object" && Object.keys(r).length > 0;
 }
 const a = [
@@ -313,7 +313,7 @@ const a = [
   type: "workspaceContext",
   alias: "Schema.Map.WorkspaceContext.JsonLdMapping",
   name: "JSON-LD Mapping Workspace Context",
-  api: () => import("./json-ld-mapping.context-BSIq9cZZ.js"),
+  api: () => import("./json-ld-mapping.context-CRtvzyGI.js"),
   conditions: [
     {
       alias: "Umb.Condition.WorkspaceAlias",
@@ -324,7 +324,7 @@ const a = [
   type: "workspaceView",
   alias: d,
   name: "JSON-LD Mapping",
-  js: () => import("./json-ld-mapping-workspace-view.element-DYycfCRX.js"),
+  js: () => import("./json-ld-mapping-workspace-view.element-YSclhWYD.js"),
   weight: 50,
   meta: {
     label: "JSON-LD",
@@ -356,7 +356,7 @@ const a = [
   type: "dashboard",
   alias: "Schema.Map.Dashboard.JsonLdDefaults",
   name: "JSON-LD Mapping Defaults",
-  js: () => import("./json-ld-mapping-dashboard.element-VJBl7EYS.js"),
+  js: () => import("./json-ld-mapping-dashboard.element-CoamhIAv.js"),
   meta: {
     label: "JSON-LD Defaults",
     pathname: "json-ld-defaults"
@@ -385,24 +385,25 @@ const a = [
   m,
   f,
   h
-], A = [
+], U = [
   ...s,
   ...g,
   ...n
 ];
 export {
-  T as C,
-  S as J,
+  y as C,
+  L as J,
+  T as N,
   u as S,
   c as a,
   o as b,
-  L as c,
-  R as d,
-  y as e,
+  S as c,
+  O as d,
+  P as e,
   D as f,
-  P as g,
-  O as h,
+  R as g,
+  A as h,
   I as i,
-  A as m
+  U as m
 };
-//# sourceMappingURL=bundle.manifests-DBB4jSVF.js.map
+//# sourceMappingURL=bundle.manifests-BLXakNJN.js.map

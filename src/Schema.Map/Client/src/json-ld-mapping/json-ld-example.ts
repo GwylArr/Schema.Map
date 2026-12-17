@@ -129,3 +129,35 @@ export function buildExampleDocument(
     ],
   };
 }
+
+export interface ExampleGraphEntry {
+  schemaType: string;
+  mappings: JsonLdPropertyMapping[];
+  sampleValues: Record<string, string>;
+}
+
+/**
+ * The page's whole output as it renders on the front end: every schema in one `@graph`, each with the
+ * `@id` the server gives it (`{page URL}#{type}`, numbered when a type repeats), then the sitewide schemas.
+ */
+export function buildExampleGraph(
+  entries: ExampleGraphEntry[],
+  additionalSchemas: string[],
+  hasSample: boolean,
+  pageUrl = "{{page URL}}",
+): Record<string, unknown> {
+  const usedIds = new Set<string>();
+  const nodes = entries.map((e) => {
+    const { "@context": _context, ...node } = buildExampleJsonLd(e.schemaType, e.mappings, e.sampleValues, hasSample);
+    const baseId = `${pageUrl}#${e.schemaType.toLowerCase()}`;
+    let id = baseId;
+    for (let n = 2; usedIds.has(id); n++) id = `${baseId}-${n}`;
+    usedIds.add(id);
+    const { "@type": type, ...rest } = node;
+    return { "@type": type, "@id": id, ...rest };
+  });
+  return {
+    "@context": "https://schema.org",
+    "@graph": [...nodes, ...additionalSchemas.map((t) => SITEWIDE_EXAMPLES[t] ?? { "@type": t })],
+  };
+}

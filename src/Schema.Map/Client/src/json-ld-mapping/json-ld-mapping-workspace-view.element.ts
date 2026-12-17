@@ -14,6 +14,7 @@ import { umbHttpClient } from "@umbraco-cms/backoffice/http-client";
 import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type";
 import {
   JSON_LD_MAPPING_CONTEXT,
+  NO_VALUE_ALIAS,
   SCHEMA_TYPE_PROPERTIES,
   SCHEMA_SUB_TYPES,
   type JsonLdBlockPropertyOption,
@@ -22,7 +23,7 @@ import {
   type SchemaProperty,
 } from "./types.js";
 import type { JsonLdDoctypeDefault, JsonLdMappingWorkspaceViewContext } from "./json-ld-mapping.context.js";
-import { buildExampleDocument } from "./json-ld-example.js";
+import { buildExampleDocument, buildExampleGraph } from "./json-ld-example.js";
 import { validateJsonLd } from "./json-ld-validate.js";
 
 import "./components/json-ld-type-picker.element.js";
@@ -38,6 +39,8 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
   @state() private _enabled = false;
   @state() private _entries: JsonLdSchemaEntry[] = [];
   @state() private _activeEntryId = "";
+  /** Opens on the combined "All schemas" tab when there are several. */
+  @state() private _showAll = true;
   @state() private _schemaType = "";
   @state() private _mappings: JsonLdPropertyMapping[] = [];
   @state() private _propertyTypes: UmbPropertyTypeModel[] = [];
@@ -48,7 +51,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
   @state() private _resetError?: string;
   @state() private _documentUnique?: string;
   @state() private _pageUrl?: string;
-  @state() private _sampleValues: Record<string, string> = {};
+  @state() private _entrySamples: Record<string, Record<string, string>> = {};
   @state() private _sampleSource?: string;
   #sampleTimer?: ReturnType<typeof setTimeout>;
   #sampleRequest = 0;
@@ -59,13 +62,13 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
       if (!ctx) return;
       this.#ctx = ctx;
       this.observe(ctx.enabled,       (v) => { this._enabled      = v ?? false; }, "_enabled");
-      this.observe(ctx.entries,       (v) => { this._entries      = v ?? []; }, "_entries");
+      this.observe(ctx.entries,       (v) => { this._entries      = v ?? []; this.#scheduleSampleFetch(); }, "_entries");
       this.observe(ctx.activeEntryId, (v) => { this._activeEntryId = v ?? ""; }, "_activeEntryId");
       this.observe(ctx.schemaType,    (v) => { this._schemaType   = v ?? ""; }, "_schemaType");
       this.observe(ctx.mappings,      (v) => { this._mappings     = v ?? []; this.#scheduleSampleFetch(); }, "_mappings");
       this.observe(ctx.documentUnique, (v) => { this._documentUnique = v; this.#scheduleSampleFetch(); }, "_documentUnique");
       this.observe(ctx.source,          (v) => { this._source          = (v as typeof this._source) ?? "none"; }, "_source");
-      this.observe(ctx.defaultData,     (v) => { this._default         = v; }, "_defaultData");
+      this.observe(ctx.defaultData,     (v) => { this._default         = v; this.#scheduleSampleFetch(); }, "_defaultData");
       this.observe(ctx.contentTypeName, (v) => { this._contentTypeName = v ?? ""; }, "_contentTypeName");
       this.observe(ctx.resetError,      (v) => { this._resetError      = v; }, "_resetError");
       this.observe(ctx.propertyTypes, (v) => { this._propertyTypes = v ?? []; }, "_propertyTypes");
@@ -83,23 +86,46 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     const unique = this._documentUnique;
     if (!unique) return;
     const request = ++this.#sampleRequest;
+    const entries = this.#effectiveEntries;
     try {
-      const { data, response } = await umbHttpClient.post({
-        url: `/umbraco/Schema.Map/api/v1/mappings/${unique}/sample-values` as any,
-        body: this._mappings.filter((m) => m.jsonLdTerm && m.propertyAlias),
-        security: [{ type: "http", scheme: "bearer" }],
-      });
+      // One request per schema: terms like "name" repeat across schemas, so values can't share a request.
+      const results = await Promise.all(entries.map(async (entry) => {
+        const { data, response } = await umbHttpClient.post({
+          url: `/umbraco/Schema.Map/api/v1/mappings/${unique}/sample-values` as any,
+          body: entry.mappings.filter((m) => m.jsonLdTerm && m.propertyAlias && m.propertyAlias !== NO_VALUE_ALIAS),
+          security: [{ type: "http", scheme: "bearer" }],
+        });
+        return { id: entry.id, result: response.ok ? (data as any) : undefined };
+      }));
       if (request !== this.#sampleRequest) return; // a newer request superseded this one
-      const result = response.ok ? (data as any) : undefined;
-      this._sampleValues = result?.values ?? {};
-      this._sampleSource = result?.sourceName ?? undefined;
-      this._pageUrl = result?.pageUrl ?? undefined;
+      this._entrySamples = Object.fromEntries(results.map((r) => [r.id, r.result?.values ?? {}]));
+      const first = results.find((r) => r.result)?.result;
+      this._sampleSource = first?.sourceName ?? undefined;
+      this._pageUrl = first?.pageUrl ?? undefined;
     } catch {
       if (request !== this.#sampleRequest) return;
-      this._sampleValues = {};
+      this._entrySamples = {};
       this._sampleSource = undefined;
       this._pageUrl = undefined;
     }
+  }
+
+  /** The schemas this page will output, with defaults merged in as the server does (SchemaMapService.InheritDefaults). */
+  get #effectiveEntries(): JsonLdSchemaEntry[] {
+    const typed = this._entries.filter((e) => e.schemaType);
+    const defaults = this._default?.enabled ? this._default.schemas : undefined;
+    const output = (mappings: JsonLdPropertyMapping[]) => mappings.filter((m) => m.propertyAlias !== NO_VALUE_ALIAS);
+    if (this._source !== "override" || !defaults) return typed.map((e) => ({ ...e, mappings: output(e.mappings) }));
+
+    const unused = [...defaults];
+    return typed.map((e) => {
+      const d = unused.find((x) => x.schemaType?.toLowerCase() === e.schemaType.toLowerCase());
+      if (!d) return { ...e, mappings: output(e.mappings) };
+      unused.splice(unused.indexOf(d), 1);
+      // A cleared term ("@none") counts as set, so it also blocks the default's value.
+      const overridden = new Set(e.mappings.filter((m) => m.propertyAlias).map((m) => m.jsonLdTerm.toLowerCase()));
+      return { ...e, mappings: output([...d.mappings.filter((m) => !overridden.has(m.jsonLdTerm.toLowerCase())), ...e.mappings]) };
+    });
   }
 
   override disconnectedCallback() {
@@ -164,17 +190,78 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
               <schema-entries-bar
                 .entries=${this._entries}
                 .activeId=${this._activeEntryId}
-                @entry-select=${(e: CustomEvent<{ id: string }>) => this.#ctx?.selectEntry(e.detail.id)}
-                @entry-add=${() => this.#ctx?.addEntry()}
-                @entry-remove=${(e: CustomEvent<{ id: string }>) => this.#ctx?.removeEntry(e.detail.id)}
+                .allActive=${this.#allTabShown}
+                @entry-select=${(e: CustomEvent<{ id: string }>) => { this._showAll = false; this.#ctx?.selectEntry(e.detail.id); }}
+                @all-select=${() => { this._showAll = true; }}
+                @entry-add=${() => { this._showAll = false; this.#ctx?.addEntry(); }}
               ></schema-entries-bar>
+              ${this.#renderMissingDefaults()}
+              <div class="schema-panel">
+                ${this.#allTabShown
+                  ? this.#renderPageOutput()
+                  : html`
+                      ${this.#renderPanelHeader()}
+                      ${this.#renderTypeBox()}
+                      ${when(!!this._schemaType, () => this.#renderPreviewBox())}
+                      ${this.#renderMappingsBox()}
+                    `}
+              </div>
             </uui-box>
-            ${this.#renderTypeBox()}
-            ${when(!!this._schemaType, () => this.#renderPreviewBox())}
-            ${this.#renderMappingsBox()}
           `)}
         </div>
       </umb-body-layout>
+    `;
+  }
+
+  get #defaultTypes(): string[] {
+    return (this._default?.schemas ?? []).map((s) => s.schemaType).filter(Boolean);
+  }
+
+  /** Warns when the default has schemas this page lacks: a page with its own settings decides which schemas exist. */
+  #renderMissingDefaults() {
+    if (this._source !== "override" || this._default?.enabled === false) return nothing;
+    const present = new Set(this._entries.map((e) => e.schemaType.toLowerCase()));
+    const missing = this.#defaultTypes.filter((t) => !present.has(t.toLowerCase()));
+    if (missing.length === 0) return nothing;
+    return html`
+      <div class="missing-defaults" role="status">
+        <uui-icon name="icon-alert"></uui-icon>
+        <span>
+          The content type default also outputs <strong>${missing.join(", ")}</strong>, but this page doesn't,
+          because it has its own list of schemas.
+        </span>
+        ${missing.map((t) => html`
+          <uui-button compact look="secondary" label="Add ${t}" @click=${() => this.#addMissing(t)}>
+            Add ${t}
+          </uui-button>
+        `)}
+      </div>
+    `;
+  }
+
+  #addMissing(type: string) {
+    this.#ctx?.addEntry();
+    this.#ctx?.setSchemaType(type);
+  }
+
+  #renderPanelHeader() {
+    const active = this._entries.find((e) => e.id === this._activeEntryId);
+    const canRemove = !!active && (this._entries.length > 1 || !!active.schemaType);
+    return html`
+      <div class="panel-header">
+        <h3>${this._schemaType || "New schema"}</h3>
+        ${when(canRemove, () => html`
+          <uui-button
+            compact
+            look="secondary"
+            color="danger"
+            label="Remove ${this._schemaType || "schema"}"
+            @click=${() => this.#ctx?.removeEntry(this._activeEntryId)}
+          >
+            <uui-icon name="icon-trash"></uui-icon> Remove
+          </uui-button>
+        `)}
+      </div>
     `;
   }
 
@@ -236,13 +323,14 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     // Sitewide schemas (e.g. BreadcrumbList) always come from the content type default.
     const example = buildExampleDocument(
       this._schemaType,
-      this._mappings,
-      this._sampleValues,
+      this.#liveMappings,
+      this._activeSamples,
       this._default?.additionalSchemas ?? [],
       !!this._sampleSource,
     );
     return html`
-      <uui-box headline="JSON-LD Preview">
+      <section class="panel-section">
+        <h4>JSON-LD Preview</h4>
         <p class="description">
           An example of the <strong>${this._schemaType}</strong> output for this page.
           ${this._sampleSource
@@ -251,11 +339,62 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
           Optional properties with no value are left out; a mandatory property with no value is flagged.
         </p>
         <json-ld-validation-status
-          .result=${validateJsonLd(this._schemaType, this._mappings, this._sampleValues, !!this._sampleSource, "this page")}
+          .result=${validateJsonLd(this._schemaType, this.#liveMappings, this._activeSamples, !!this._sampleSource, "this page")}
         ></json-ld-validation-status>
         ${this.#renderTestLinks()}
         <pre class="example-output"><code>${JSON.stringify(example, null, 2)}</code></pre>
-      </uui-box>
+      </section>
+    `;
+  }
+
+  get #liveMappings(): JsonLdPropertyMapping[] {
+    return this._mappings.filter((m) => m.propertyAlias !== NO_VALUE_ALIAS);
+  }
+
+  get _activeSamples(): Record<string, string> {
+    return this._entrySamples[this._activeEntryId] ?? {};
+  }
+
+  get #allTabShown(): boolean {
+    return this._showAll && this._entries.filter((e) => e.schemaType).length > 1;
+  }
+
+  #renderPageOutput() {
+    const entries = this.#effectiveEntries;
+    const graph = buildExampleGraph(
+      entries.map((e) => ({ schemaType: e.schemaType, mappings: e.mappings, sampleValues: this._entrySamples[e.id] ?? {} })),
+      this._default?.additionalSchemas ?? [],
+      !!this._sampleSource,
+      this._pageUrl,
+    );
+    return html`
+      <section class="panel-section">
+        <h3 class="panel-title">All schemas</h3>
+        <ul class="schema-list">
+          ${this._entries.filter((e) => e.schemaType).map((e) => html`
+            <li>
+              <uui-icon name="icon-check"></uui-icon>
+              <button type="button" class="link" @click=${() => { this._showAll = false; this.#ctx?.selectEntry(e.id); }}>
+                ${e.schemaType}
+              </button>
+            </li>
+          `)}
+          ${(this._default?.additionalSchemas ?? []).map((t) => html`
+            <li>
+              <uui-icon name="icon-check"></uui-icon>
+              <span>${t}</span>
+            </li>
+          `)}
+        </ul>
+        <p class="description">
+          All ${entries.length} schemas together, as they'll render in the page's single
+          <code>&lt;script type="application/ld+json"&gt;</code> block.
+          ${this._source === "override" && this.#defaultTypes.length
+            ? html`Terms a schema doesn't set itself are filled in from the content type default.`
+            : nothing}
+        </p>
+        <pre class="example-output"><code>${JSON.stringify(graph, null, 2)}</code></pre>
+      </section>
     `;
   }
 
@@ -302,7 +441,8 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
 
   #renderTypeBox() {
     return html`
-      <uui-box headline="Schema.org Type">
+      <section class="panel-section">
+        <h4>Schema.org Type</h4>
         <p class="description">
           Select the schema.org <code>@type</code> that best describes this
           content item.
@@ -314,7 +454,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
             @change=${this.#onTypeChange}
           ></json-ld-type-picker>
         </umb-property-layout>
-      </uui-box>
+      </section>
     `;
   }
 
@@ -339,11 +479,22 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
   #setTermAlias(term: string, alias: string) {
     const existing = this.#mappingFor(term);
     if (!alias) {
-      if (existing) this.#ctx?.removeMapping(existing.id);
+      // The default supplies this term: removing the row would just let it flow back in, so mark it as cleared.
+      if (this.#defaultSupplies(term)) {
+        if (existing) this.#ctx?.upsertMapping({ ...existing, propertyAlias: NO_VALUE_ALIAS });
+        else this.#ctx?.addMapping({ jsonLdTerm: term, propertyAlias: NO_VALUE_ALIAS });
+      } else if (existing) {
+        this.#ctx?.removeMapping(existing.id);
+      }
       return;
     }
     if (existing) this.#ctx?.upsertMapping({ ...existing, propertyAlias: alias });
     else this.#ctx?.addMapping({ jsonLdTerm: term, propertyAlias: alias });
+  }
+
+  #defaultSupplies(term: string): boolean {
+    const d = this._default?.schemas.find((x) => x.schemaType?.toLowerCase() === this._schemaType.toLowerCase());
+    return !!d?.mappings.some((m) => m.jsonLdTerm.toLowerCase() === term.toLowerCase() && m.propertyAlias);
   }
 
   #onTermAliasChange(e: CustomEvent<{ term: string; alias: string }>) {
@@ -357,7 +508,8 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     const otherMappings = this.#sortedMappings.filter((m) => m.jsonLdTerm && !typeTerms.has(m.jsonLdTerm));
 
     return html`
-      <uui-box headline="${this._schemaType ? `${this._schemaType} Properties` : "Property Mappings"}">
+      <section class="panel-section">
+        <h4>${this._schemaType ? `${this._schemaType} Properties` : "Property Mappings"}</h4>
         ${when(
           !this._schemaType,
           () => html`<p class="empty-state">Choose a schema type above to map its properties.</p>`,
@@ -372,6 +524,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
               .mappings=${this._mappings}
               .propertyTypes=${this._propertyTypes}
               .blockPropertyOptions=${this._blockPropertyOptions}
+              .cleanupOrphans=${this._source !== "default"}
               @term-alias-change=${this.#onTermAliasChange}
             ></schema-mapping-grid>
           `,
@@ -418,7 +571,7 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
             </div>
           `,
         )}
-      </uui-box>
+      </section>
     `;
   }
 
@@ -426,6 +579,42 @@ export class JsonLdMappingWorkspaceViewElement extends UmbLitElement {
     UUITextStyles,
     css`
       :host { display: block; }
+
+      .schema-panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--uui-size-layout-1);
+        padding-top: var(--uui-size-space-5);
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--uui-size-space-3);
+      }
+      .schema-list { list-style: none; margin: 0 0 var(--uui-size-space-4); padding: 0; display: flex; flex-direction: column; gap: var(--uui-size-space-2); }
+      .schema-list li { display: flex; align-items: center; gap: var(--uui-size-space-2); }
+      .schema-list uui-icon { color: var(--uui-color-positive); }
+      .schema-list .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--uui-color-interactive); cursor: pointer; }
+      .schema-list .link:hover { text-decoration: underline; }
+      .panel-header h3, .panel-title { margin: 0 0 var(--uui-size-space-3); }
+      .panel-header h3 { margin: 0; }
+
+      .panel-section h4 { margin: 0 0 var(--uui-size-space-3); }
+
+      .missing-defaults {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--uui-size-space-3);
+        margin-top: var(--uui-size-space-4);
+        padding: var(--uui-size-space-3) var(--uui-size-space-4);
+        background: var(--uui-color-warning);
+        color: var(--uui-color-warning-contrast);
+        border-radius: var(--uui-border-radius);
+      }
+      .missing-defaults span { flex: 1; min-width: 12em; }
 
       .test-links {
         display: flex;

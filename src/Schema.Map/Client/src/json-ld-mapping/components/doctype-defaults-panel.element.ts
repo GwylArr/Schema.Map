@@ -22,7 +22,7 @@ import {
 } from "../types.js";
 
 import { JsonLdDoctypeDefaultContext } from "../json-ld-doctype-default.context.js";
-import { buildExampleDocument } from "../json-ld-example.js";
+import { buildExampleDocument, buildExampleGraph } from "../json-ld-example.js";
 import { validateJsonLd } from "../json-ld-validate.js";
 
 import "./json-ld-type-picker.element.js";
@@ -77,7 +77,13 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
   @state() private _autoMappingSuppressions: string[] = [];
   @state() private _mappings: JsonLdPropertyMapping[] = [];
   @state() private _propertyTypes: UmbPropertyTypeModel[] = [];
-  @state() private _sampleValues: Record<string, string> = {};
+  @state() private _entrySamples: Record<string, Record<string, string>> = {};
+  /** Opens on the combined "All schemas" tab when there are several. */
+  @state() private _showAll = true;
+
+  private get _sampleValues(): Record<string, string> {
+    return this._entrySamples[this._activeEntryId] ?? {};
+  }
   @state() private _sampleSource?: string;
   #sampleTimer?: ReturnType<typeof setTimeout>;
   #sampleRequest = 0;
@@ -93,6 +99,7 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     this.#ctx?.destroy();
     this.#ctx = undefined;
     this._activeTab = "basic";
+    this._showAll = true;
     this._typeError = false;
     this._dismissedSuggestions = [];
 
@@ -104,7 +111,7 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     this.observe(this.#ctx.saving, (v) => { this._saving = v ?? false; }, "jsonLdDefaultSaving");
     this.observe(this.#ctx.saveError, (v) => { this._saveError = v; }, "jsonLdDefaultSaveError");
     this.observe(this.#ctx.enabled,    (v) => { this._enabled    = v ?? false; }, "jsonLdDefaultEnabled");
-    this.observe(this.#ctx.entries, (v) => { this._entries = v ?? []; }, "jsonLdDefaultEntries");
+    this.observe(this.#ctx.entries, (v) => { this._entries = v ?? []; this.#scheduleSampleFetch(); }, "jsonLdDefaultEntries");
     this.observe(this.#ctx.activeEntryId, (v) => { this._activeEntryId = v ?? ""; }, "jsonLdDefaultActiveEntry");
     this.observe(this.#ctx.schemaType, (v) => { this._schemaType = v ?? ""; }, "jsonLdDefaultSchemaType");
     this.observe(this.#ctx.additionalSchemas, (v) => { this._additionalSchemas = v ?? []; }, "jsonLdDefaultAdditionalSchemas");
@@ -124,18 +131,21 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
     if (!alias) return;
     const request = ++this.#sampleRequest;
     try {
-      const { data, response } = await umbHttpClient.post({
-        url: `/umbraco/Schema.Map/api/v1/doctype-defaults/${alias}/sample-values` as any,
-        body: this._mappings.filter((m) => m.jsonLdTerm && m.propertyAlias),
-        security: [{ type: "http", scheme: "bearer" }],
-      });
+      // One request per schema: terms like "name" repeat across schemas, so values can't share a request.
+      const results = await Promise.all(this._entries.filter((e) => e.schemaType).map(async (entry) => {
+        const { data, response } = await umbHttpClient.post({
+          url: `/umbraco/Schema.Map/api/v1/doctype-defaults/${alias}/sample-values` as any,
+          body: entry.mappings.filter((m) => m.jsonLdTerm && m.propertyAlias),
+          security: [{ type: "http", scheme: "bearer" }],
+        });
+        return { id: entry.id, result: response.ok ? (data as any) : undefined };
+      }));
       if (request !== this.#sampleRequest) return; // a newer request superseded this one
-      const result = response.ok ? (data as any) : undefined;
-      this._sampleValues = result?.values ?? {};
-      this._sampleSource = result?.sourceName ?? undefined;
+      this._entrySamples = Object.fromEntries(results.map((r) => [r.id, r.result?.values ?? {}]));
+      this._sampleSource = results.find((r) => r.result)?.result?.sourceName ?? undefined;
     } catch {
       if (request !== this.#sampleRequest) return;
-      this._sampleValues = {};
+      this._entrySamples = {};
       this._sampleSource = undefined;
     }
   }
@@ -216,26 +226,72 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
               You can view these defaults but don't have permission to edit them.
             </p>
           `)}
-          <uui-box headline="${this.contentType?.name ?? this._contentTypeAlias}">
-            ${when(this._enabled, () => html`
+          <div ?inert=${!this._canEdit}>${this.#renderEnabledBox()}</div>
+          ${when(this._enabled, () => html`
+            <uui-box>
               <schema-entries-bar
                 .entries=${this._entries}
                 .activeId=${this._activeEntryId}
-                @entry-select=${(e: CustomEvent<{ id: string }>) => this.#ctx?.selectEntry(e.detail.id)}
-                @entry-add=${() => this.#ctx?.addEntry()}
+                .allActive=${this.#allTabShown}
+                @entry-select=${(e: CustomEvent<{ id: string }>) => { this._showAll = false; this.#ctx?.selectEntry(e.detail.id); }}
+                @all-select=${() => { this._showAll = true; }}
+                @entry-add=${() => { this._showAll = false; this.#ctx?.addEntry(); }}
                 @entry-remove=${(e: CustomEvent<{ id: string }>) => this.#ctx?.removeEntry(e.detail.id)}
               ></schema-entries-bar>
-            `)}
-            ${this.#renderTabNavigation()}
-            <div class="tab-content" ?inert=${!this._canEdit}>
-              ${when(this._activeTab === "basic", () => this.#renderBasicTab())}
-              ${when(this._activeTab === "auto-mapping", () => this.#renderAutoMappingTab())}
-              ${when(this._activeTab === "manual", () => this.#renderManualTab())}
-            </div>
-          </uui-box>
+              ${this.#allTabShown
+                ? this.#renderAllSchemas()
+                : html`
+                    ${this.#renderTabNavigation()}
+                    <div class="tab-content" ?inert=${!this._canEdit}>
+                      ${when(this._activeTab === "basic", () => this.#renderBasicTab())}
+                      ${when(this._activeTab === "auto-mapping", () => this.#renderAutoMappingTab())}
+                      ${when(this._activeTab === "manual", () => this.#renderManualTab())}
+                    </div>
+                  `}
+            </uui-box>
+          `)}
         </div>
         ${this.#renderFooter()}
       </umb-body-layout>
+    `;
+  }
+
+  get #allTabShown(): boolean {
+    return this._showAll && this._entries.filter((e) => e.schemaType).length > 1;
+  }
+
+  #renderAllSchemas() {
+    const entries = this._entries.filter((e) => e.schemaType);
+    const graph = buildExampleGraph(
+      entries.map((e) => ({ schemaType: e.schemaType, mappings: e.mappings, sampleValues: this._entrySamples[e.id] ?? {} })),
+      this._additionalSchemas,
+      !!this._sampleSource,
+    );
+    return html`
+      <section class="all-schemas">
+        <h3>All schemas</h3>
+        <ul class="schema-list">
+          ${entries.map((e) => html`
+            <li>
+              <uui-icon name="icon-check"></uui-icon>
+              <button type="button" class="link" @click=${() => { this._showAll = false; this.#ctx?.selectEntry(e.id); }}>
+                ${e.schemaType}
+              </button>
+            </li>
+          `)}
+          ${this._additionalSchemas.map((t) => html`
+            <li><uui-icon name="icon-check"></uui-icon><span>${t}</span></li>
+          `)}
+        </ul>
+        <p class="description">
+          All ${entries.length} schemas together, as they'll render in the page's single
+          <code>&lt;script type="application/ld+json"&gt;</code> block.
+          ${this._sampleSource
+            ? html`Mapped properties show real content from the first published page (<strong>${this._sampleSource}</strong>).`
+            : html`No published page of this type was found, so mapped properties show as <code>{{propertyAlias}}</code>.`}
+        </p>
+        <pre class="example-output"><code>${JSON.stringify(graph, null, 2)}</code></pre>
+      </section>
     `;
   }
 
@@ -306,13 +362,10 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
 
   #renderBasicTab() {
     return html`
-      ${this.#renderEnabledBox()}
-      ${when(this._enabled, () => html`
-        ${this.#renderTypeBox()}
-        ${when(!!this._schemaType, () => html`
-          ${this.#renderAdditionalSchemasBox()}
-          ${this.#renderExampleOutputBox()}
-        `)}
+      ${this.#renderTypeBox()}
+      ${when(!!this._schemaType, () => html`
+        ${this.#renderAdditionalSchemasBox()}
+        ${this.#renderExampleOutputBox()}
       `)}
     `;
   }
@@ -389,7 +442,7 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
 
   #renderEnabledBox() {
     return html`
-      <uui-box>
+      <uui-box headline="${this.contentType?.name ?? this._contentTypeAlias}">
         <div class="enabled-row">
           <div class="enabled-info">
             <span class="enabled-label">Enable JSON-LD output</span>
@@ -683,7 +736,7 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
         display: flex;
         gap: 0;
         border-bottom: 2px solid var(--uui-color-border);
-        margin: 0 0 var(--uui-size-layout-1) 0;
+        margin: var(--uui-size-layout-1) 0;
       }
 
       .tab-button {
@@ -716,6 +769,14 @@ export class DoctypeDefaultsPanelElement extends UmbLitElement {
         height: 2px;
         background: var(--uui-color-interactive);
       }
+
+      .all-schemas { margin-top: var(--uui-size-layout-1); }
+      .all-schemas h3 { margin: 0 0 var(--uui-size-space-3); }
+      .schema-list { list-style: none; margin: 0 0 var(--uui-size-space-4); padding: 0; display: flex; flex-direction: column; gap: var(--uui-size-space-2); }
+      .schema-list li { display: flex; align-items: center; gap: var(--uui-size-space-2); }
+      .schema-list uui-icon { color: var(--uui-color-positive); }
+      .schema-list .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--uui-color-interactive); cursor: pointer; }
+      .schema-list .link:hover { text-decoration: underline; }
 
       .tab-content {
         display: flex;

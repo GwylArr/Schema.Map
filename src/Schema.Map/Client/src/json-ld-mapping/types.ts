@@ -39,6 +39,12 @@ export interface JsonLdBlockPropertyOption {
   label: string;
 }
 
+/**
+ * `propertyAlias` meaning "output nothing for this term". A page keeps it when the editor clears a term its
+ * content type default supplies: an empty alias means "not set yet" and falls back to the default, this does not.
+ */
+export const NO_VALUE_ALIAS = "@none";
+
 /** Sentinel `propertyAlias` meaning "switch this row to a free-form custom value" — never persisted. */
 export const CUSTOM_PROPERTY_VALUE = "__custom__";
 

@@ -95,6 +95,25 @@ public class SchemaMapServiceInheritDefaultsTests
     }
 
     [Fact]
+    public void A_cleared_term_blocks_inheriting_the_default_s_value()
+    {
+        var page = new List<JsonLdSchemaEntry>
+        {
+            new() { Id = "1", SchemaType = "Article", Mappings = [Mapping("headline", SchemaMapService.BuiltInNone)] },
+        };
+        var defaults = new List<JsonLdSchemaEntry>
+        {
+            new() { Id = "d1", SchemaType = "Article", Mappings = [Mapping("headline", "defaultHeader")] },
+        };
+
+        var result = SchemaMapService.InheritDefaults(page, defaults);
+
+        var entry = Assert.Single(result);
+        Assert.DoesNotContain(entry.Mappings, m => m.PropertyAlias == "defaultHeader");
+        Assert.Contains(entry.Mappings, m => m.JsonLdTerm == "headline" && m.PropertyAlias == SchemaMapService.BuiltInNone);
+    }
+
+    [Fact]
     public void Each_default_is_matched_to_at_most_one_page_entry_of_the_same_type()
     {
         var page = new List<JsonLdSchemaEntry>
