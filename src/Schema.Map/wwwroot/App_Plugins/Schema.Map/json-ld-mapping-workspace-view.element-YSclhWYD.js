@@ -2,8 +2,8 @@ import { when as f, html as o, nothing as w, repeat as se, css as ie, state as d
 import { UUITextStyles as re } from "@umbraco-cms/backoffice/external/uui";
 import { UmbLitElement as oe } from "@umbraco-cms/backoffice/lit-element";
 import { umbHttpClient as ne } from "@umbraco-cms/backoffice/http-client";
-import { J as pe, N as v, S as le, a as ce } from "./bundle.manifests-DycaboGj.js";
-import { b as ue, v as he, a as de } from "./schema-entries-bar.element-H4jObYrk.js";
+import { J as pe, N as v, S as le, a as ce } from "./bundle.manifests-BLXakNJN.js";
+import { b as ue, v as he, a as de } from "./schema-entries-bar.element-Riz88o_D.js";
 var me = Object.defineProperty, fe = Object.getOwnPropertyDescriptor, A = (e) => {
   throw TypeError(e);
 }, h = (e, t, s, p) => {
@@ -755,4 +755,4 @@ export {
   u as JsonLdMappingWorkspaceViewElement,
   $e as default
 };
-//# sourceMappingURL=json-ld-mapping-workspace-view.element-Cif2RwqY.js.map
+//# sourceMappingURL=json-ld-mapping-workspace-view.element-YSclhWYD.js.map

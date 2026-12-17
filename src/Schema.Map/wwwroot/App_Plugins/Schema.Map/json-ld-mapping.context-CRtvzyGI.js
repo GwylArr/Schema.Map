@@ -4,7 +4,7 @@ import { UMB_DOCUMENT_WORKSPACE_CONTEXT as S } from "@umbraco-cms/backoffice/doc
 import { UmbDataTypeDetailRepository as w } from "@umbraco-cms/backoffice/data-type";
 import { UmbDocumentTypeDetailRepository as O } from "@umbraco-cms/backoffice/document-type";
 import { umbHttpClient as p } from "@umbraco-cms/backoffice/http-client";
-import { J as U, h as b } from "./bundle.manifests-DycaboGj.js";
+import { J as U, h as b } from "./bundle.manifests-BLXakNJN.js";
 import { S as k } from "./schema-entries.model-DAKgoDlB.js";
 const E = /* @__PURE__ */ new Set(["Umbraco.BlockGrid", "Umbraco.BlockList"]), V = "schema-map:mappings:", d = "/umbraco/Schema.Map/api/v1/mappings", D = "/umbraco/Schema.Map/api/v1/doctype-defaults";
 class P extends T {
@@ -204,4 +204,4 @@ export {
   P as JsonLdMappingWorkspaceViewContext,
   P as api
 };
-//# sourceMappingURL=json-ld-mapping.context-CoQ27Vvk.js.map
+//# sourceMappingURL=json-ld-mapping.context-CRtvzyGI.js.map

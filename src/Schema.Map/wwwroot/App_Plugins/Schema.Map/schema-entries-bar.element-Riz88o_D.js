@@ -1,6 +1,6 @@
-import { a as U, S as W, e as ze, C as se, i as re, f as oe, g as Me, N as ne } from "./bundle.manifests-DycaboGj.js";
-import { css as A, property as c, customElement as I, html as l, when as $, state as z, query as De, repeat as P } from "@umbraco-cms/backoffice/external/lit";
-import { UmbLitElement as M } from "@umbraco-cms/backoffice/lit-element";
+import { a as j, S as G, e as Me, C as se, i as re, f as oe, g as ze, N as ne } from "./bundle.manifests-BLXakNJN.js";
+import { css as M, property as d, customElement as z, html as l, when as $, state as D, query as De, repeat as O } from "@umbraco-cms/backoffice/external/lit";
+import { UmbLitElement as R } from "@umbraco-cms/backoffice/lit-element";
 import { UUITextStyles as ae } from "@umbraco-cms/backoffice/external/uui";
 import { umbHttpClient as Re } from "@umbraco-cms/backoffice/http-client";
 function le(e, t, s = {}, a = !1) {
@@ -10,25 +10,30 @@ function le(e, t, s = {}, a = !1) {
   return {
     "@context": "https://schema.org",
     "@type": e,
-    ...pe(W[e] ?? [], "", !0, i, s, a)
+    ...pe(G[e] ?? [], "", !0, i, s, a)
   };
 }
-const Ue = "⚠ Missing required value", qe = (e) => /date/i.test(e);
+const Ue = "⚠ Missing required value", je = (e) => /date/i.test(e);
 function pe(e, t, s, a, i, o) {
   const r = {};
   for (const p of e) {
-    const d = t ? `${t}.${p.term}` : p.term, m = s && p.required;
-    if (p.subType && a.get(d)?.startsWith("@ref:")) {
+    const c = t ? `${t}.${p.term}` : p.term, m = s && p.required;
+    if (p.subType && a.get(c)?.startsWith("@ref:")) {
       r[p.term] = { "@id": `{{link to ${p.subType} page}}` };
       continue;
     }
     if (p.subType) {
-      const f = pe(U[p.subType] ?? [], d, m, a, i, o);
-      Object.keys(f).length > 0 && (r[p.term] = { "@type": p.subType, ...f });
+      let v = a, u = i;
+      if (p.subType === "ImageObject") {
+        const C = `${c}.url`;
+        !a.has(C) && a.has(c) && (v = new Map(a), v.set(C, a.get(c))), !(C in i) && c in i && (u = { ...i, [C]: i[c] });
+      }
+      const P = pe(j[p.subType] ?? [], c, m, v, u, o);
+      Object.keys(P).length > 0 && (r[p.term] = { "@type": p.subType, ...P });
       continue;
     }
-    const h = a.get(d), n = i[d];
-    n ? r[p.term] = n : d === "url" && !h ? r[p.term] = "{{page URL}}" : d === "inLanguage" ? r[p.term] = "{{culture}}" : h && !o ? r[p.term] = qe(p.term) ? (/* @__PURE__ */ new Date()).toISOString() : `{{${h}}}` : m && (r[p.term] = Ue);
+    const h = a.get(c), n = i[c];
+    n ? r[p.term] = n : c === "url" && !h ? r[p.term] = "{{page URL}}" : c === "inLanguage" ? r[p.term] = "{{culture}}" : h && !o ? r[p.term] = je(p.term) ? (/* @__PURE__ */ new Date()).toISOString() : `{{${h}}}` : m && (r[p.term] = Ue);
   }
   return r;
 }
@@ -49,7 +54,7 @@ function bt(e, t, s, a, i = !1) {
     "@context": r,
     "@graph": [
       p,
-      ...a.map((d) => ce[d] ?? { "@type": d })
+      ...a.map((c) => ce[c] ?? { "@type": c })
     ]
   };
 }
@@ -58,42 +63,42 @@ function yt(e, t, s, a = "{{page URL}}") {
   return {
     "@context": "https://schema.org",
     "@graph": [...e.map((r) => {
-      const { "@context": p, ...d } = le(r.schemaType, r.mappings, r.sampleValues, s), m = `${a}#${r.schemaType.toLowerCase()}`;
+      const { "@context": p, ...c } = le(r.schemaType, r.mappings, r.sampleValues, s), m = `${a}#${r.schemaType.toLowerCase()}`;
       let h = m;
       for (let u = 2; i.has(h); u++) h = `${m}-${u}`;
       i.add(h);
-      const { "@type": n, ...f } = d;
-      return { "@type": n, "@id": h, ...f };
+      const { "@type": n, ...v } = c;
+      return { "@type": n, "@id": h, ...v };
     }), ...t.map((r) => ce[r] ?? { "@type": r })]
   };
 }
-const je = /^\d{4}-\d{2}-\d{2}/, Be = /^https?:\/\//i, Ne = (e) => /date/i.test(e), We = (e) => e === "url" || e.endsWith(".url");
+const qe = /^\d{4}-\d{2}-\d{2}/, Be = /^https?:\/\//i, Ne = (e) => /date/i.test(e), We = (e) => e === "url" || e.endsWith(".url");
 function ue(e, t, s, a) {
   for (const i of e) {
     const o = t ? `${t}.${i.term}` : i.term, r = s && i.required;
-    a.push({ term: o, required: r, container: !!i.subType }), i.subType && ue(U[i.subType] ?? [], o, r, a);
+    a.push({ term: o, required: r, container: !!i.subType }), i.subType && ue(j[i.subType] ?? [], o, r, a);
   }
 }
 function $t(e, t, s = {}, a = !1, i = "the sample page") {
   const o = [], r = [];
   if (!e) return { errors: o, warnings: r };
   const p = [];
-  ue(W[e] ?? [], "", !0, p);
-  const d = new Set(p.map((n) => n.term)), m = new Set(p.filter((n) => n.required && !n.container).map((n) => n.term)), h = /* @__PURE__ */ new Map();
+  ue(G[e] ?? [], "", !0, p);
+  const c = new Set(p.map((n) => n.term)), m = new Set(p.filter((n) => n.required && !n.container).map((n) => n.term)), h = /* @__PURE__ */ new Map();
   for (const n of t)
     n.jsonLdTerm && h.set(n.jsonLdTerm, [...h.get(n.jsonLdTerm) ?? [], n]);
   for (const n of p) {
     if (!n.required || n.container || n.term === "url") continue;
     (h.get(n.term) ?? []).some((u) => u.propertyAlias) || o.push(`Required property "${n.term}" isn't mapped to a property.`);
   }
-  for (const [n, f] of h) {
-    if (d.has(n) || r.push(`"${n}" isn't a known ${e} property.`), f.length > 1 && r.push(`"${n}" is mapped more than once.`), f.some((K) => K.propertyAlias?.startsWith("@ref:"))) continue;
-    if (f.filter((K) => K.propertyAlias).length === 0) {
+  for (const [n, v] of h) {
+    if (c.has(n) || r.push(`"${n}" isn't a known ${e} property.`), v.length > 1 && r.push(`"${n}" is mapped more than once.`), v.some((C) => C.propertyAlias?.startsWith("@ref:"))) continue;
+    if (v.filter((C) => C.propertyAlias).length === 0) {
       r.push(`"${n}" has no property selected, so it won't appear in the output.`);
       continue;
     }
-    const D = s[n];
-    a && (D ? Ne(n) && !je.test(D) ? r.push(`"${n}" should be an ISO 8601 date (e.g. 2026-11-27), but is "${D}".`) : We(n) && !Be.test(D) && r.push(`"${n}" should be an absolute URL (starting https://), but is "${D}".`) : m.has(n) ? o.push(`Required property "${n}" is empty on ${i}.`) : r.push(`"${n}" is mapped but has no value on ${i}, so it's left out.`));
+    const P = s[n];
+    a && (P ? Ne(n) && !qe.test(P) ? r.push(`"${n}" should be an ISO 8601 date (e.g. 2026-11-27), but is "${P}".`) : We(n) && !Be.test(P) && r.push(`"${n}" should be an absolute URL (starting https://), but is "${P}".`) : m.has(n) ? o.push(`Required property "${n}" is empty on ${i}.`) : r.push(`"${n}" is mapped but has no value on ${i}, so it's left out.`));
   }
   return { errors: o, warnings: r };
 }
@@ -103,21 +108,21 @@ var Ge = Object.defineProperty, Je = Object.getOwnPropertyDescriptor, de = (e) =
   for (var i = a > 1 ? void 0 : a ? Je(t, s) : t, o = e.length - 1, r; o >= 0; o--)
     (r = e[o]) && (i = (a ? r(t, s, i) : r(i)) || i);
   return a && i && Ge(t, s, i), i;
-}, Ke = (e, t, s) => t.has(e) || de("Cannot " + s), Ve = (e, t, s) => t.has(e) ? de("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), He = (e, t, s) => (Ke(e, t, "access private method"), s), X, me;
-let B = class extends M {
+}, Ke = (e, t, s) => t.has(e) || de("Cannot " + s), He = (e, t, s) => t.has(e) ? de("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), Fe = (e, t, s) => (Ke(e, t, "access private method"), s), X, me;
+let N = class extends R {
   constructor() {
-    super(...arguments), Ve(this, X), this.value = "";
+    super(...arguments), He(this, X), this.value = "";
   }
   render() {
     return l`
       <uui-select
         .value=${this.value}
-        .options=${ze.map((e) => ({
+        .options=${Me.map((e) => ({
       name: e.label,
       value: e.value,
       selected: e.value === this.value
     }))}
-        @change=${He(this, X, me)}
+        @change=${Fe(this, X, me)}
         placeholder="Select a schema.org type…"
       ></uui-select>
     `;
@@ -134,8 +139,8 @@ me = function(e) {
     })
   );
 };
-B.styles = [
-  A`
+N.styles = [
+  M`
       :host {
         display: block;
       }
@@ -145,17 +150,17 @@ B.styles = [
     `
 ];
 he([
-  c({ type: String })
-], B.prototype, "value", 2);
-B = he([
-  I("json-ld-type-picker")
-], B);
-var Fe = Object.defineProperty, Ye = Object.getOwnPropertyDescriptor, ve = (e, t, s, a) => {
+  d({ type: String })
+], N.prototype, "value", 2);
+N = he([
+  z("json-ld-type-picker")
+], N);
+var Ve = Object.defineProperty, Ye = Object.getOwnPropertyDescriptor, ve = (e, t, s, a) => {
   for (var i = a > 1 ? void 0 : a ? Ye(t, s) : t, o = e.length - 1, r; o >= 0; o--)
     (r = e[o]) && (i = (a ? r(t, s, i) : r(i)) || i);
-  return a && i && Fe(t, s, i), i;
+  return a && i && Ve(t, s, i), i;
 };
-let N = class extends M {
+let W = class extends R {
   constructor() {
     super(...arguments), this.result = { errors: [], warnings: [] };
   }
@@ -175,7 +180,7 @@ let N = class extends M {
     `;
   }
 };
-N.styles = A`
+W.styles = M`
     :host { display: block; margin-bottom: var(--uui-size-space-4); }
     .status { display: flex; align-items: center; gap: var(--uui-size-space-2); }
     .valid { color: var(--uui-color-positive-standalone); }
@@ -184,32 +189,32 @@ N.styles = A`
     .messages { margin: var(--uui-size-space-2) 0 0; padding-left: var(--uui-size-space-6); }
   `;
 ve([
-  c({ attribute: !1 })
-], N.prototype, "result", 2);
-N = ve([
-  I("json-ld-validation-status")
-], N);
+  d({ attribute: !1 })
+], W.prototype, "result", 2);
+W = ve([
+  z("json-ld-validation-status")
+], W);
 var Xe = Object.defineProperty, Qe = Object.getOwnPropertyDescriptor, fe = (e) => {
   throw TypeError(e);
-}, C = (e, t, s, a) => {
+}, L = (e, t, s, a) => {
   for (var i = a > 1 ? void 0 : a ? Qe(t, s) : t, o = e.length - 1, r; o >= 0; o--)
     (r = e[o]) && (i = (a ? r(t, s, i) : r(i)) || i);
   return a && i && Xe(t, s, i), i;
-}, ge = (e, t, s) => t.has(e) || fe("Cannot " + s), V = (e, t, s) => (ge(e, t, "read from private field"), s ? s.call(e) : t.get(e)), Ze = (e, t, s) => t.has(e) ? fe("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), O = (e, t, s) => (ge(e, t, "access private method"), s), y, be, Q, L, ye;
-let T = class extends M {
+}, ge = (e, t, s) => t.has(e) || fe("Cannot " + s), H = (e, t, s) => (ge(e, t, "read from private field"), s ? s.call(e) : t.get(e)), Ze = (e, t, s) => t.has(e) ? fe("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), S = (e, t, s) => (ge(e, t, "access private method"), s), y, be, Q, A, ye;
+let T = class extends R {
   constructor() {
     super(...arguments), Ze(this, y), this.value = "", this.propertyTypes = [], this.blockPropertyOptions = [], this.builtIns = [], this.label = "Select a property…", this._expandedBlockKey = "";
   }
   render() {
-    const e = V(this, y, be);
+    const e = H(this, y, be);
     return l`
       <uui-button
         id="picker-trigger"
         popovertarget="picker-popover"
         look="outline"
-        .label=${V(this, y, Q)}
+        .label=${H(this, y, Q)}
       >
-        <span class="trigger-label">${V(this, y, Q)}</span>
+        <span class="trigger-label">${H(this, y, Q)}</span>
         <span class="trigger-caret" aria-hidden="true">▾</span>
       </uui-button>
 
@@ -219,7 +224,7 @@ let T = class extends M {
             label="Not mapped"
             .selectable=${!0}
             .selected=${!this.value}
-            @click-label=${() => O(this, y, L).call(this, "")}
+            @click-label=${() => S(this, y, A).call(this, "")}
           ></uui-menu-item>
 
           <hr class="divider" />
@@ -228,7 +233,7 @@ let T = class extends M {
       this.propertyTypes.length > 0,
       () => l`
               <div class="group-label">Content properties</div>
-              ${P(
+              ${O(
         this.propertyTypes,
         (t) => t.alias,
         (t) => l`
@@ -236,19 +241,19 @@ let T = class extends M {
                     label="${t.name} (${t.alias})"
                     .selectable=${!0}
                     .selected=${t.alias === this.value}
-                    @click-label=${() => O(this, y, L).call(this, t.alias)}
+                    @click-label=${() => S(this, y, A).call(this, t.alias)}
                   ></uui-menu-item>
                 `
       )}
             `
     )}
 
-          ${P(
+          ${O(
       e,
       (t) => t.gridLabel,
       (t) => l`
               <div class="group-label">${t.gridLabel} (BLOCK GRID - FIRST OCCURRENCE)</div>
-              ${P(
+              ${O(
         t.blocks,
         (s) => s.blockLabel,
         (s) => {
@@ -258,9 +263,9 @@ let T = class extends M {
                       label=${s.blockLabel}
                       has-children
                       .showChildren=${this._expandedBlockKey === a}
-                      @click-label=${() => O(this, y, ye).call(this, a)}
+                      @click-label=${() => S(this, y, ye).call(this, a)}
                     >
-                      ${P(
+                      ${O(
             s.properties,
             (i) => i.alias,
             (i) => l`
@@ -268,7 +273,7 @@ let T = class extends M {
                             label=${i.label}
                             .selectable=${!0}
                             .selected=${i.alias === this.value}
-                            @click-label=${() => O(this, y, L).call(this, i.alias)}
+                            @click-label=${() => S(this, y, A).call(this, i.alias)}
                           ></uui-menu-item>
                         `
           )}
@@ -283,7 +288,7 @@ let T = class extends M {
       this.builtIns.length > 0,
       () => l`
               <div class="group-label">Page values</div>
-              ${P(
+              ${O(
         this.builtIns,
         (t) => t.alias,
         (t) => l`
@@ -291,7 +296,7 @@ let T = class extends M {
                     label=${t.name}
                     .selectable=${!0}
                     .selected=${t.alias === this.value}
-                    @click-label=${() => O(this, y, L).call(this, t.alias)}
+                    @click-label=${() => S(this, y, A).call(this, t.alias)}
                   ></uui-menu-item>
                 `
       )}
@@ -303,7 +308,7 @@ let T = class extends M {
           <uui-menu-item
             label="Custom…"
             .selectable=${!0}
-            @click-label=${() => O(this, y, L).call(this, se)}
+            @click-label=${() => S(this, y, A).call(this, se)}
           ></uui-menu-item>
         </div>
       </uui-popover-container>
@@ -333,7 +338,7 @@ Q = function() {
   const s = this.builtIns.find((a) => a.alias === this.value);
   return s ? s.name : this.value;
 };
-L = function(e) {
+A = function(e) {
   this._popover?.hidePopover(), this.dispatchEvent(new CustomEvent("change", { detail: { value: e }, bubbles: !0, composed: !0 }));
 };
 ye = function(e) {
@@ -341,7 +346,7 @@ ye = function(e) {
 };
 T.styles = [
   ae,
-  A`
+  M`
       :host {
         display: block;
       }
@@ -391,29 +396,29 @@ T.styles = [
       }
     `
 ];
-C([
-  c({ attribute: !1 })
+L([
+  d({ attribute: !1 })
 ], T.prototype, "value", 2);
-C([
-  c({ attribute: !1 })
+L([
+  d({ attribute: !1 })
 ], T.prototype, "propertyTypes", 2);
-C([
-  c({ attribute: !1 })
+L([
+  d({ attribute: !1 })
 ], T.prototype, "blockPropertyOptions", 2);
-C([
-  c({ attribute: !1 })
+L([
+  d({ attribute: !1 })
 ], T.prototype, "builtIns", 2);
-C([
-  c()
+L([
+  d()
 ], T.prototype, "label", 2);
-C([
-  z()
+L([
+  D()
 ], T.prototype, "_expandedBlockKey", 2);
-C([
+L([
   De("#picker-popover")
 ], T.prototype, "_popover", 2);
-T = C([
-  I("property-picker")
+T = L([
+  z("property-picker")
 ], T);
 var et = Object.defineProperty, tt = Object.getOwnPropertyDescriptor, $e = (e) => {
   throw TypeError(e);
@@ -421,8 +426,8 @@ var et = Object.defineProperty, tt = Object.getOwnPropertyDescriptor, $e = (e) =
   for (var i = a > 1 ? void 0 : a ? tt(t, s) : t, o = e.length - 1, r; o >= 0; o--)
     (r = e[o]) && (i = (a ? r(t, s, i) : r(i)) || i);
   return a && i && et(t, s, i), i;
-}, _e = (e, t, s) => t.has(e) || $e("Cannot " + s), st = (e, t, s) => (_e(e, t, "read from private field"), s ? s.call(e) : t.get(e)), at = (e, t, s) => t.has(e) ? $e("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), k = (e, t, s) => (_e(e, t, "access private method"), s), g, we, Te, xe, ke, Z, Ee, G;
-let w = class extends M {
+}, _e = (e, t, s) => t.has(e) || $e("Cannot " + s), st = (e, t, s) => (_e(e, t, "read from private field"), s ? s.call(e) : t.get(e)), at = (e, t, s) => t.has(e) ? $e("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), k = (e, t, s) => (_e(e, t, "access private method"), s), g, we, Te, xe, ke, Z, Ee, J;
+let w = class extends R {
   constructor() {
     super(...arguments), at(this, g), this.availablePropertyTypes = [], this.blockPropertyOptions = [], this.schemaTerms = [], this.depth = 0, this.isContainer = !1, this._customMode = !1, this._customDraft = "";
   }
@@ -501,7 +506,7 @@ let w = class extends M {
 };
 g = /* @__PURE__ */ new WeakSet();
 we = function() {
-  return this.schemaTerms.length > 0 ? this.schemaTerms : Me;
+  return this.schemaTerms.length > 0 ? this.schemaTerms : ze;
 };
 Te = function(e) {
   const t = e.detail.value;
@@ -509,17 +514,17 @@ Te = function(e) {
     this._customMode = !0, this._customDraft = "";
     return;
   }
-  this._customMode = !1, k(this, g, G).call(this, { ...this.mapping, propertyAlias: t });
+  this._customMode = !1, k(this, g, J).call(this, { ...this.mapping, propertyAlias: t });
 };
 xe = function(e) {
   this._customDraft = e.target.value;
 };
 ke = function(e) {
   const t = e.target.value.trim();
-  t && k(this, g, G).call(this, { ...this.mapping, propertyAlias: t });
+  t && k(this, g, J).call(this, { ...this.mapping, propertyAlias: t });
 };
 Z = function(e) {
-  k(this, g, G).call(this, { ...this.mapping, jsonLdTerm: e.target.value });
+  k(this, g, J).call(this, { ...this.mapping, jsonLdTerm: e.target.value });
 };
 Ee = function() {
   this.dispatchEvent(
@@ -530,7 +535,7 @@ Ee = function() {
     })
   );
 };
-G = function(e) {
+J = function(e) {
   this.dispatchEvent(
     new CustomEvent("mapping-change", {
       detail: { mapping: e },
@@ -540,7 +545,7 @@ G = function(e) {
   );
 };
 w.styles = [
-  A`
+  M`
       :host {
         display: contents;
       }
@@ -588,31 +593,31 @@ w.styles = [
     `
 ];
 E([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], w.prototype, "mapping", 2);
 E([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], w.prototype, "availablePropertyTypes", 2);
 E([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], w.prototype, "blockPropertyOptions", 2);
 E([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], w.prototype, "schemaTerms", 2);
 E([
-  c({ type: Number })
+  d({ type: Number })
 ], w.prototype, "depth", 2);
 E([
-  c({ type: Boolean })
+  d({ type: Boolean })
 ], w.prototype, "isContainer", 2);
 E([
-  z()
+  D()
 ], w.prototype, "_customMode", 2);
 E([
-  z()
+  D()
 ], w.prototype, "_customDraft", 2);
 w = E([
-  I("json-ld-mapping-row")
+  z("json-ld-mapping-row")
 ], w);
 var it = Object.defineProperty, rt = Object.getOwnPropertyDescriptor, Pe = (e) => {
   throw TypeError(e);
@@ -620,21 +625,21 @@ var it = Object.defineProperty, rt = Object.getOwnPropertyDescriptor, Pe = (e) =
   for (var i = a > 1 ? void 0 : a ? rt(t, s) : t, o = e.length - 1, r; o >= 0; o--)
     (r = e[o]) && (i = (a ? r(t, s, i) : r(i)) || i);
   return a && i && it(t, s, i), i;
-}, ot = (e, t, s) => t.has(e) || Pe("Cannot " + s), nt = (e, t, s) => t.has(e) ? Pe("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), _ = (e, t, s) => (ot(e, t, "access private method"), s), v, Ce, ee, q, Oe, Le, te;
-const ie = "__none__", Se = "@ref:", H = (e) => `${Se}${e.key}:${e.schemaType}`, Ae = {
+}, ot = (e, t, s) => t.has(e) || Pe("Cannot " + s), nt = (e, t, s) => t.has(e) ? Pe("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), _ = (e, t, s) => (ot(e, t, "access private method"), s), f, Ce, ee, q, Oe, Le, te;
+const ie = "__none__", Se = "@ref:", F = (e) => `${Se}${e.key}:${e.schemaType}`, Ae = {
   Organization: "Organization,LocalBusiness",
   Person: "Person"
-}, F = /* @__PURE__ */ new Map();
+}, V = /* @__PURE__ */ new Map();
 function lt(e) {
-  let t = F.get(e);
+  let t = V.get(e);
   return t || (t = Re.get({
     url: `/umbraco/Schema.Map/api/v1/references?types=${encodeURIComponent(e)}`,
     security: [{ type: "http", scheme: "bearer" }]
-  }).then(({ data: s, response: a }) => a.ok && Array.isArray(s) ? s : []).catch(() => []), F.set(e, t), setTimeout(() => F.delete(e), 3e4)), t;
+  }).then(({ data: s, response: a }) => a.ok && Array.isArray(s) ? s : []).catch(() => []), V.set(e, t), setTimeout(() => V.delete(e), 3e4)), t;
 }
-let b = class extends M {
+let b = class extends R {
   constructor() {
-    super(...arguments), nt(this, v), this.schemaType = "", this.mappings = [], this.propertyTypes = [], this.blockPropertyOptions = [], this.cleanupOrphans = !0, this.suggestions = {}, this._candidates = {}, this._dismissedTerms = /* @__PURE__ */ new Set(), this._customTerms = /* @__PURE__ */ new Set();
+    super(...arguments), nt(this, f), this.schemaType = "", this.mappings = [], this.propertyTypes = [], this.blockPropertyOptions = [], this.cleanupOrphans = !0, this.suggestions = {}, this._candidates = {}, this._dismissedTerms = /* @__PURE__ */ new Set(), this._customTerms = /* @__PURE__ */ new Set();
   }
   connectedCallback() {
     super.connectedCallback();
@@ -644,30 +649,30 @@ let b = class extends M {
       });
   }
   willUpdate(e) {
-    e.has("schemaType") && this._dismissedTerms.size > 0 && (this._dismissedTerms = /* @__PURE__ */ new Set()), this.cleanupOrphans && (e.has("mappings") || e.has("schemaType")) && _(this, v, Ce).call(this);
+    e.has("schemaType") && this._dismissedTerms.size > 0 && (this._dismissedTerms = /* @__PURE__ */ new Set()), this.cleanupOrphans && (e.has("mappings") || e.has("schemaType")) && _(this, f, Ce).call(this);
   }
   render() {
-    const e = W[this.schemaType] ?? [];
+    const e = G[this.schemaType] ?? [];
     return l`
       <div class="schema-props-grid">
-        ${P(e, (t) => t.term, (t) => _(this, v, te).call(this, t, 0, ""))}
+        ${O(e, (t) => t.term, (t) => _(this, f, te).call(this, t, 0, ""))}
       </div>
     `;
   }
 };
-v = /* @__PURE__ */ new WeakSet();
+f = /* @__PURE__ */ new WeakSet();
 Ce = function() {
-  for (const e of _(this, v, ee).call(this, W[this.schemaType] ?? [], ""))
-    for (const t of U.ImageObject ?? []) {
+  for (const e of _(this, f, ee).call(this, G[this.schemaType] ?? [], ""))
+    for (const t of j.ImageObject ?? []) {
       const s = `${e}.${t.term}`;
-      this.mappings.some((a) => a.jsonLdTerm === s && a.propertyAlias && a.propertyAlias !== ne) && _(this, v, q).call(this, s, "");
+      this.mappings.some((a) => a.jsonLdTerm === s && a.propertyAlias && a.propertyAlias !== ne) && _(this, f, q).call(this, s, "");
     }
 };
 ee = function(e, t) {
   const s = [];
   for (const a of e) {
     const i = t ? `${t}.${a.term}` : a.term;
-    a.subType === "ImageObject" ? s.push(i) : a.subType && s.push(..._(this, v, ee).call(this, U[a.subType] ?? [], i));
+    a.subType === "ImageObject" ? s.push(i) : a.subType && s.push(..._(this, f, ee).call(this, j[a.subType] ?? [], i));
   }
   return s;
 };
@@ -687,18 +692,18 @@ Oe = function(e, t) {
     return;
   }
   const a = new Set(this._customTerms);
-  a.delete(e), this._customTerms = a, s || (this._dismissedTerms = new Set(this._dismissedTerms).add(e)), _(this, v, q).call(this, e, s);
+  a.delete(e), this._customTerms = a, s || (this._dismissedTerms = new Set(this._dismissedTerms).add(e)), _(this, f, q).call(this, e, s);
 };
 Le = function(e, t, s) {
-  const a = this._candidates[e.subType ?? ""] ?? [], i = !!s && !a.some((r) => H(r) === s);
+  const a = this._candidates[e.subType ?? ""] ?? [], i = !!s && !a.some((r) => F(r) === s);
   if (!(e.subType in Ae) || a.length === 0 && !i)
     return l`<span class="container-label">Mapped via sub-properties</span>`;
   const o = [
     { name: "Define here (sub-properties below)", value: ie, selected: !s },
     ...a.map((r) => ({
       name: `Link to: ${r.name} (${r.schemaType})`,
-      value: H(r),
-      selected: H(r) === s
+      value: F(r),
+      selected: F(r) === s
     })),
     ...i ? [{ name: "Link to: (page not found)", value: s, selected: !0 }] : []
   ];
@@ -709,14 +714,14 @@ Le = function(e, t, s) {
         .options=${o}
         @change=${(r) => {
     const p = r.target.value;
-    _(this, v, q).call(this, t, p === ie ? "" : p);
+    _(this, f, q).call(this, t, p === ie ? "" : p);
   }}
       ></uui-select>
       ${$(s, () => l`<span class="suggested-badge">Output as an @id link; the page's schema is added to the graph</span>`)}
     `;
 };
 te = function(e, t, s) {
-  const a = s ? `${s}.${e.term}` : e.term, i = e.subType && e.subType !== "ImageObject" ? U[e.subType] ?? [] : [], o = this.mappings.find((u) => u.jsonLdTerm === a)?.propertyAlias ?? "", r = o === ne, p = r ? "" : o, d = !p && !r && !this._dismissedTerms.has(a) ? this.suggestions[a] : void 0, m = p || d?.propertyAlias || "", h = p.startsWith(Se) ? p : "", n = this.propertyTypes.some((u) => u.alias === m) || this.blockPropertyOptions.some((u) => u.alias === m) || re(m), f = this._customTerms.has(a) || !!m && !n;
+  const a = s ? `${s}.${e.term}` : e.term, i = e.subType && e.subType !== "ImageObject" ? j[e.subType] ?? [] : [], o = this.mappings.find((u) => u.jsonLdTerm === a)?.propertyAlias ?? "", r = o === ne, p = r ? "" : o, c = !p && !r && !this._dismissedTerms.has(a) ? this.suggestions[a] : void 0, m = p || c?.propertyAlias || "", h = p.startsWith(Se) ? p : "", n = this.propertyTypes.some((u) => u.alias === m) || this.blockPropertyOptions.some((u) => u.alias === m) || re(m), v = this._customTerms.has(a) || !!m && !n;
   return l`
       <div
         class="schema-prop-row ${e.required ? "is-required" : ""}"
@@ -733,18 +738,18 @@ te = function(e, t, s) {
           ${e.subType ? l`<span class="sub-type-badge">${e.subType}</span>` : ""}
         </div>
         <div class="schema-prop-actions">
-          ${e.subType && e.subType !== "ImageObject" ? _(this, v, Le).call(this, e, a, h) : l`
+          ${e.subType && e.subType !== "ImageObject" ? _(this, f, Le).call(this, e, a, h) : l`
                 ${$(
     a !== "inLanguage",
     () => l`
                     <property-picker
                       class="prop-select"
                       label="Property for ${a}"
-                      .value=${f ? "" : m}
+                      .value=${v ? "" : m}
                       .propertyTypes=${this.propertyTypes}
                       .blockPropertyOptions=${this.blockPropertyOptions}
                       .builtIns=${oe(a)}
-                      @change=${(u) => _(this, v, Oe).call(this, a, u)}
+                      @change=${(u) => _(this, f, Oe).call(this, a, u)}
                     ></property-picker>
                   `
   )}
@@ -761,23 +766,23 @@ te = function(e, t, s) {
     () => l`<span class="suggested-badge">Uses the page's culture automatically</span>`
   )}
                 ${$(
-    d,
+    c,
     () => l`
                     <span class="suggested-badge">
                       <uui-icon name="icon-wand"></uui-icon>
-                      Suggested · ${Math.round(d.confidence * 100)}% · not applied yet
+                      Suggested · ${Math.round(c.confidence * 100)}% · not applied yet
                     </span>
                   `
   )}
                 ${$(
-    f,
+    v,
     () => l`
                     <uui-input
                       class="prop-custom"
                       .value=${n ? "" : m}
                       placeholder="Custom value…"
                       label="Custom value for ${a}"
-                      @change=${(u) => _(this, v, q).call(this, a, u.target.value.trim())}
+                      @change=${(u) => _(this, f, q).call(this, a, u.target.value.trim())}
                     ></uui-input>
                   `
   )}
@@ -785,12 +790,12 @@ te = function(e, t, s) {
         </div>
       </div>
 
-      ${P(h ? [] : i, (u) => `${a}.${u.term}`, (u) => _(this, v, te).call(this, u, t + 1, a))}
+      ${O(h ? [] : i, (u) => `${a}.${u.term}`, (u) => _(this, f, te).call(this, u, t + 1, a))}
     `;
 };
 b.styles = [
   ae,
-  A`
+  M`
       :host { display: block; }
 
       .schema-props-grid {
@@ -868,45 +873,45 @@ b.styles = [
     `
 ];
 x([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], b.prototype, "schemaType", 2);
 x([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], b.prototype, "mappings", 2);
 x([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], b.prototype, "propertyTypes", 2);
 x([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], b.prototype, "blockPropertyOptions", 2);
 x([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], b.prototype, "cleanupOrphans", 2);
 x([
-  c({ attribute: !1 })
+  d({ attribute: !1 })
 ], b.prototype, "suggestions", 2);
 x([
-  z()
+  D()
 ], b.prototype, "_candidates", 2);
 x([
-  z()
+  D()
 ], b.prototype, "_dismissedTerms", 2);
 x([
-  z()
+  D()
 ], b.prototype, "_customTerms", 2);
 b = x([
-  I("schema-mapping-grid")
+  z("schema-mapping-grid")
 ], b);
 var pt = Object.defineProperty, ct = Object.getOwnPropertyDescriptor, Ie = (e) => {
   throw TypeError(e);
-}, J = (e, t, s, a) => {
+}, K = (e, t, s, a) => {
   for (var i = a > 1 ? void 0 : a ? ct(t, s) : t, o = e.length - 1, r; o >= 0; o--)
     (r = e[o]) && (i = (a ? r(t, s, i) : r(i)) || i);
   return a && i && pt(t, s, i), i;
-}, ut = (e, t, s) => t.has(e) || Ie("Cannot " + s), dt = (e, t, s) => t.has(e) ? Ie("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), Y = (e, t, s) => (ut(e, t, "access private method"), s), R, j;
-let S = class extends M {
+}, ut = (e, t, s) => t.has(e) || Ie("Cannot " + s), dt = (e, t, s) => t.has(e) ? Ie("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), Y = (e, t, s) => (ut(e, t, "access private method"), s), U, B;
+let I = class extends R {
   constructor() {
-    super(...arguments), dt(this, R), this.entries = [], this.activeId = "", this.allActive = !1;
+    super(...arguments), dt(this, U), this.entries = [], this.activeId = "", this.allActive = !1;
   }
   render() {
     const e = this.entries.filter((t) => t.schemaType).length;
@@ -914,39 +919,39 @@ let S = class extends M {
       <div class="bar">
         <uui-tab-group dropdown-content-direction="vertical">
           ${e > 1 ? l`
-                <uui-tab label="All schemas" ?active=${this.allActive} @click=${() => Y(this, R, j).call(this, "all-select")}>
+                <uui-tab label="All schemas" ?active=${this.allActive} @click=${() => Y(this, U, B).call(this, "all-select")}>
                   <span class=${this.allActive ? "current" : ""}>All schemas</span>
                   <span class="count">(${e})</span>
                 </uui-tab>
               ` : ""}
-          ${P(
+          ${O(
       this.entries,
       (t) => t.id,
       (t) => l`
                 <uui-tab
                   label=${t.schemaType || "New schema"}
                   ?active=${!this.allActive && t.id === this.activeId}
-                  @click=${() => Y(this, R, j).call(this, "entry-select", t.id)}
+                  @click=${() => Y(this, U, B).call(this, "entry-select", t.id)}
                 >
                   <span class=${!this.allActive && t.id === this.activeId ? "current" : ""}>${t.schemaType || "New schema"}</span>
                 </uui-tab>
               `
     )}
         </uui-tab-group>
-        <uui-button compact look="outline" label="Add schema" @click=${() => Y(this, R, j).call(this, "entry-add")}>
+        <uui-button compact look="outline" label="Add schema" @click=${() => Y(this, U, B).call(this, "entry-add")}>
           <uui-icon name="icon-add"></uui-icon> Add schema
         </uui-button>
       </div>
     `;
   }
 };
-R = /* @__PURE__ */ new WeakSet();
-j = function(e, t) {
+U = /* @__PURE__ */ new WeakSet();
+B = function(e, t) {
   this.dispatchEvent(new CustomEvent(e, { detail: { id: t }, bubbles: !0, composed: !0 }));
 };
-S.styles = [
+I.styles = [
   ae,
-  A`
+  M`
       .bar {
         display: flex;
         align-items: center;
@@ -958,21 +963,21 @@ S.styles = [
       .current { font-weight: 700; }
     `
 ];
-J([
-  c({ attribute: !1 })
-], S.prototype, "entries", 2);
-J([
-  c({ attribute: !1 })
-], S.prototype, "activeId", 2);
-J([
-  c({ attribute: !1 })
-], S.prototype, "allActive", 2);
-S = J([
-  I("schema-entries-bar")
-], S);
+K([
+  d({ attribute: !1 })
+], I.prototype, "entries", 2);
+K([
+  d({ attribute: !1 })
+], I.prototype, "activeId", 2);
+K([
+  d({ attribute: !1 })
+], I.prototype, "allActive", 2);
+I = K([
+  z("schema-entries-bar")
+], I);
 export {
   yt as a,
   bt as b,
   $t as v
 };
-//# sourceMappingURL=schema-entries-bar.element-H4jObYrk.js.map
+//# sourceMappingURL=schema-entries-bar.element-Riz88o_D.js.map
