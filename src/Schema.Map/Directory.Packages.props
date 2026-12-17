@@ -7,9 +7,9 @@
   
   <ItemGroup>
     <!-- Umbraco API packages - Used by extension templates -->
-    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="17.4.2" />
-    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="17.4.2" />
-    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="17.4.2" />
-    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="17.4.2" />
+    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="17.9.0" />
+    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="17.9.0" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="17.9.0" />
+    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="17.9.0" />
   </ItemGroup>
 </Project>

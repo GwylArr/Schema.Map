@@ -8,43 +8,39 @@ import {
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type";
-import { SCHEMA_TERMS, type JsonLdPropertyMapping } from "../types.js";
+import {
+  builtInsFor,
+  SCHEMA_TERMS,
+  isBuiltInAlias,
+  CUSTOM_PROPERTY_VALUE,
+  type JsonLdBlockPropertyOption,
+  type JsonLdPropertyMapping,
+} from "../types.js";
+import "./property-picker.element.js";
 
-const CUSTOM_VALUE = "__custom__";
-
-/**
- * A single editable row in the mapping table.
- *
- * Fires:
- *  - `mapping-change`  when any field changes,  detail: { mapping }
- *  - `mapping-remove`  when the row is deleted,  detail: { id }
- */
+/** Fires `mapping-change` (detail: { mapping }) and `mapping-remove` (detail: { id }). */
 @customElement("json-ld-mapping-row")
 export class JsonLdMappingRowElement extends UmbLitElement {
   @property({ attribute: false })
   mapping!: JsonLdPropertyMapping;
 
-  /** All content-type properties available (no deduplication — same alias can appear in many rows). */
+  /** All content-type properties (not deduplicated: an alias can appear in many rows). */
   @property({ attribute: false })
   availablePropertyTypes: UmbPropertyTypeModel[] = [];
+
+  /** Properties reachable inside the content type's Block Grid/List properties. */
+  @property({ attribute: false })
+  blockPropertyOptions: JsonLdBlockPropertyOption[] = [];
 
   /** Type-specific schema.org term suggestions. Falls back to SCHEMA_TERMS when empty. */
   @property({ attribute: false })
   schemaTerms: string[] = [];
 
-  /**
-   * Visual nesting depth derived from the dot-count in `jsonLdTerm`.
-   * 0 = top-level, 1 = one level nested (e.g. author.name), etc.
-   * Passed in by the parent so the indent is consistent across the table.
-   */
+  /** Nesting depth from the dot-count in `jsonLdTerm`, passed by the parent so indents are consistent. */
   @property({ type: Number })
   depth = 0;
 
-  /**
-   * When true this term is a container (e.g. "author") whose children are the
-   * actual mappable leaves. No property dropdown is shown — just a label
-   * explaining that the sub-properties below carry the values.
-   */
+  /** True for a container term (e.g. "author") whose children carry the values; shows a label instead of a property dropdown. */
   @property({ type: Boolean })
   isContainer = false;
 
@@ -55,12 +51,12 @@ export class JsonLdMappingRowElement extends UmbLitElement {
   @state()
   private _customDraft = "";
 
-  // ── Lifecycle ────────────────────────────────────────────────────────────
-
   override firstUpdated() {
     const alias = this.mapping?.propertyAlias;
     if (alias && this.availablePropertyTypes.length > 0) {
-      const found = this.availablePropertyTypes.find((p) => p.alias === alias);
+      const found = this.availablePropertyTypes.find((p) => p.alias === alias)
+        || this.blockPropertyOptions.find((b) => b.alias === alias)
+        || isBuiltInAlias(alias);
       if (!found) {
         this._customMode = true;
         this._customDraft = alias;
@@ -68,25 +64,20 @@ export class JsonLdMappingRowElement extends UmbLitElement {
     }
   }
 
-  // ── Computed ─────────────────────────────────────────────────────────────
-
   get #terms(): string[] {
     return this.schemaTerms.length > 0 ? this.schemaTerms : SCHEMA_TERMS;
   }
 
-  // ── Event handlers ───────────────────────────────────────────────────────
+  #onPropertyPickerChange(e: CustomEvent<{ value: string }>) {
+    const val = e.detail.value;
 
-  #onPropertySelectChange(e: Event) {
-    const val = (e.target as HTMLSelectElement).value;
-
-    if (val === CUSTOM_VALUE) {
+    if (val === CUSTOM_PROPERTY_VALUE) {
       this._customMode = true;
       this._customDraft = "";
       return;
     }
 
     this._customMode = false;
-    if (!val) return;
     this.#emitChange({ ...this.mapping, propertyAlias: val });
   }
 
@@ -124,21 +115,9 @@ export class JsonLdMappingRowElement extends UmbLitElement {
     );
   }
 
-  // ── Render ───────────────────────────────────────────────────────────────
-
   override render() {
     const alias = this.mapping.propertyAlias;
     const indentPx = this.depth * 20;
-
-    const propertyOptions = [
-      { name: "Select a property…", value: "", selected: !alias && !this._customMode },
-      ...this.availablePropertyTypes.map((p) => ({
-        name: `${p.name} (${p.alias})`,
-        value: p.alias,
-        selected: p.alias === alias && !this._customMode,
-      })),
-      { name: "Custom…", value: CUSTOM_VALUE, selected: this._customMode },
-    ];
 
     return html`
       <uui-table-row>
@@ -169,11 +148,14 @@ export class JsonLdMappingRowElement extends UmbLitElement {
             ? html`<span class="container-label">Mapped via sub-properties below</span>`
             : html`
               <div class="property-cell">
-                <uui-select
+                <property-picker
                   class="property-select"
-                  .options=${propertyOptions}
-                  @change=${this.#onPropertySelectChange}
-                ></uui-select>
+                  .value=${this._customMode ? "" : alias}
+                  .propertyTypes=${this.availablePropertyTypes}
+                  .blockPropertyOptions=${this.blockPropertyOptions}
+                  .builtIns=${builtInsFor(this.mapping.jsonLdTerm)}
+                  @change=${this.#onPropertyPickerChange}
+                ></property-picker>
 
                 ${when(
                   this._customMode,
@@ -230,7 +212,7 @@ export class JsonLdMappingRowElement extends UmbLitElement {
       .term-input {
         flex: 1;
         font-family: var(--uui-font-monospace, monospace);
-        font-size: 0.85em;
+        font-size: 0.875em;
       }
 
       .property-cell {
@@ -246,7 +228,7 @@ export class JsonLdMappingRowElement extends UmbLitElement {
       }
 
       .container-label {
-        font-size: 0.8em;
+        font-size: 0.875em;
         color: var(--uui-color-text-alt);
         font-style: italic;
       }

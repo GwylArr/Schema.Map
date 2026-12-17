@@ -10,42 +10,51 @@ import type { UmbPropertyTypeModel } from "@umbraco-cms/backoffice/content-type"
 import { umbHttpClient } from "@umbraco-cms/backoffice/http-client";
 import {
   JSON_LD_DOCTYPE_DEFAULT_CONTEXT,
+  hasBody,
   type JsonLdPropertyMapping,
 } from "./types.js";
+import { SchemaEntriesModel } from "./schema-entries.model.js";
 
 const LS_PREFIX  = "schema-map:doctype-defaults:";
 const API_BASE   = "/umbraco/Schema.Map/api/v1/doctype-defaults";
 
-/**
- * Context for managing doctype-level default JSON-LD mappings.
- * Similar to JsonLdMappingWorkspaceViewContext but operates at the content-type
- * level rather than individual document level.
- *
- * Persistence strategy:
- *  - On load: fetch from the server API; fall back to localStorage if the server
- *    returns nothing (e.g. not yet saved or offline dev).
- *  - On save: persist to the server API AND write a localStorage write-through
- *    cache so the UI is responsive even before the round-trip completes.
- */
+/** Per-content-type counterpart of JsonLdMappingWorkspaceViewContext; loads from the server (localStorage fallback) and writes both on save. */
 export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
-  // ── State ──────────────────────────────────────────────────────────────────
-
   #contentTypeAlias = new UmbStringState<string | undefined>(undefined);
   readonly contentTypeAlias = this.#contentTypeAlias.asObservable();
 
   #enabled = new UmbBooleanState(false);
   readonly enabled = this.#enabled.asObservable();
 
-  #schemaType = new UmbStringState<string>("");
-  readonly schemaType = this.#schemaType.asObservable();
+  /** The content type's schemas; `schemaType` and `mappings` follow the one being edited. */
+  #model = new SchemaEntriesModel();
+  readonly entries = this.#model.entries;
+  readonly activeEntryId = this.#model.activeId;
+  readonly schemaType = this.#model.schemaType;
+  readonly mappings = this.#model.mappings;
 
-  #mappings = new UmbArrayState<JsonLdPropertyMapping>([], (m) => m.id);
-  readonly mappings = this.#mappings.asObservable();
+  #additionalSchemas = new UmbArrayState<string>([], (t) => t);
+  readonly additionalSchemas = this.#additionalSchemas.asObservable();
+
+  #autoMappingMode = new UmbStringState<string>("disabled");
+  readonly autoMappingMode = this.#autoMappingMode.asObservable();
+
+  #autoMappingSuppressions = new UmbArrayState<string>([], (a) => a);
+  readonly autoMappingSuppressions = this.#autoMappingSuppressions.asObservable();
+
+  /** Set when the last server save failed; cleared by the next successful save. */
+  #saveError = new UmbStringState<string | undefined>(undefined);
+  readonly saveError = this.#saveError.asObservable();
+
+  /** True when there are edits that haven't been saved yet. */
+  #dirty = new UmbBooleanState(false);
+  readonly dirty = this.#dirty.asObservable();
+
+  #saving = new UmbBooleanState(false);
+  readonly saving = this.#saving.asObservable();
 
   #propertyTypes = new UmbObjectState<UmbPropertyTypeModel[]>([]);
   readonly propertyTypes = this.#propertyTypes.asObservable();
-
-  // ── Construction ──────────────────────────────────────────────────────────
 
   constructor(host: UmbControllerHost, contentTypeAlias: string) {
     super(host);
@@ -54,11 +63,8 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
 
     this.#contentTypeAlias.setValue(contentTypeAlias);
 
-    // Load initial data
     this.#load(contentTypeAlias).catch(console.error);
   }
-
-  // ── Persistence ───────────────────────────────────────────────────────────
 
   async #load(contentTypeAlias: string): Promise<void> {
     // 1. Try server first — umbHttpClient carries the backoffice bearer token.
@@ -69,17 +75,14 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
       });
       // 204 No Content means no default saved yet — treat the same as a miss
       // and fall through to localStorage so local state isn't wiped.
-      if (response.ok && data) {
+      if (response.ok && hasBody(response, data)) {
         this.#applyData(data as any);
-        // Keep localStorage in sync.
         localStorage.setItem(this.#lsKey(contentTypeAlias), JSON.stringify(data));
         return;
       }
     } catch {
-      // Network error — fall through to localStorage.
     }
 
-    // 2. Fall back to localStorage cache.
     try {
       const raw = localStorage.getItem(this.#lsKey(contentTypeAlias));
       if (raw) this.#applyData(JSON.parse(raw));
@@ -89,37 +92,50 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
   }
 
   #applyData(data: any): void {
-    this.#enabled.setValue(data.enabled ?? false);
-    this.#schemaType.setValue(data.schemaType ?? "");
-    // Migrate rows that pre-date the `id` field.
-    const mappings = (data.mappings ?? []).map((m: any) =>
-      m.id ? m : { ...m, id: this.#newId() },
-    );
-    this.#mappings.setValue(mappings);
+    this.#model.load(data.schemas);
+    // Records saved with enabled: true but no schema type can't occur today; don't show the toggle on.
+    this.#enabled.setValue(!!data.enabled && this.#model.toData().length > 0);
+    this.#additionalSchemas.setValue(data.additionalSchemas ?? []);
+    this.#autoMappingMode.setValue(data.autoMappingMode ?? "disabled");
+    this.#autoMappingSuppressions.setValue(data.autoMappingSuppressions ?? []);
   }
 
-  #save(): void {
+  /** Edits are held in memory until the editor presses Save. */
+  #markDirty(): void {
+    this.#dirty.setValue(true);
+    this.#saveError.setValue(undefined);
+  }
+
+  /** Persist the current edits. Resolves true on success; failures set `saveError`. */
+  async save(): Promise<boolean> {
     const alias = this.#contentTypeAlias.value;
-    if (!alias) return;
+    if (!alias || this.#saving.value) return false;
 
-    const data = {
-      contentTypeAlias: alias,
-      enabled:          this.#enabled.value ?? false,
-      schemaType:       this.#schemaType.value ?? "",
-      mappings:         this.#mappings.value ?? [],
-    };
+    // The toggle may be on before a type is chosen (so the picker shows) but must not persist as enabled without one.
+    const data = this.getData();
 
-    // Write-through cache — instant, no await needed.
-    localStorage.setItem(this.#lsKey(alias), JSON.stringify(data));
-
-    // Persist server-side in the background — umbHttpClient carries the backoffice bearer token.
-    umbHttpClient.post({
-      url: API_BASE as any,
-      body: data,
-      security: [{ type: "http", scheme: "bearer" }],
-    }).catch(() => {
-      // Silent — data is safe in localStorage until next successful save.
-    });
+    this.#saving.setValue(true);
+    try {
+      const { response } = await umbHttpClient.post({
+        url: API_BASE as any,
+        body: data,
+        security: [{ type: "http", scheme: "bearer" }],
+      });
+      if (!response.ok) {
+        this.#saveError.setValue(`The server rejected the save (${response.status} ${response.statusText}).`);
+        return false;
+      }
+      localStorage.setItem(this.#lsKey(alias), JSON.stringify(data));
+      this.#saveError.setValue(undefined);
+      this.#dirty.setValue(false);
+      return true;
+    } catch (err) {
+      console.error(err);
+      this.#saveError.setValue("Could not reach the server.");
+      return false;
+    } finally {
+      this.#saving.setValue(false);
+    }
   }
 
   #lsKey(contentTypeAlias: string): string {
@@ -130,72 +146,84 @@ export class JsonLdDoctypeDefaultContext extends UmbControllerBase {
     return crypto.randomUUID();
   }
 
-  // ── Public API ────────────────────────────────────────────────────────────
-
   setEnabled(enabled: boolean): void {
     this.#enabled.setValue(enabled);
-    this.#save();
+    this.#markDirty();
   }
 
   setSchemaType(type: string): void {
-    this.#schemaType.setValue(type);
-    this.#save();
+    this.#model.setSchemaType(type);
+    this.#markDirty();
   }
 
-  /**
-   * Add a fresh blank row. Optionally pre-fill `jsonLdTerm` (e.g. from the
-   * schema properties reference panel).
-   */
+  selectEntry(id: string): void {
+    this.#model.select(id);
+  }
+
+  addEntry(): void {
+    this.#model.add();
+  }
+
+  removeEntry(id: string): void {
+    this.#model.remove(id);
+    this.#markDirty();
+  }
+
+  /** Include or exclude a sitewide schema (e.g. "BreadcrumbList") on this content type. */
+  toggleAdditionalSchema(type: string, include: boolean): void {
+    const current = this.#additionalSchemas.value ?? [];
+    const next = include ? [...current.filter((t) => t !== type), type] : current.filter((t) => t !== type);
+    this.#additionalSchemas.setValue(next);
+    this.#markDirty();
+  }
+
+  setAutoMappingMode(mode: string): void {
+    this.#autoMappingMode.setValue(mode);
+    this.#markDirty();
+  }
+
+  setAutoMappingSuppressions(aliases: string[]): void {
+    this.#autoMappingSuppressions.setValue(aliases);
+    this.#markDirty();
+  }
+
+  /** Adds a blank row, optionally pre-filled with `jsonLdTerm`. */
   addMapping(
     partial: Partial<Pick<JsonLdPropertyMapping, "propertyAlias" | "jsonLdTerm">> = {},
   ): void {
-    const row: JsonLdPropertyMapping = {
+    this.#model.addMapping({
       id:            this.#newId(),
       propertyAlias: partial.propertyAlias ?? "",
       jsonLdTerm:    partial.jsonLdTerm    ?? "",
-    };
-    this.#mappings.appendOne(row);
-    this.#save();
+    });
+    this.#markDirty();
   }
 
-  /** Update an existing row in-place, matched by `id`. */
   upsertMapping(mapping: JsonLdPropertyMapping): void {
-    const existing = this.#mappings.value ?? [];
-    const idx = existing.findIndex((m) => m.id === mapping.id);
-
-    if (idx >= 0) {
-      const updated = [...existing];
-      updated[idx] = mapping;
-      this.#mappings.setValue(updated);
-    } else {
-      this.#mappings.appendOne(mapping);
-    }
-
-    this.#save();
+    this.#model.upsertMapping(mapping);
+    this.#markDirty();
   }
 
-  /** Remove a mapping row by its UUID. */
   removeMapping(id: string): void {
-    const updated = (this.#mappings.value ?? []).filter((m) => m.id !== id);
-    this.#mappings.setValue(updated);
-    this.#save();
+    this.#model.removeMapping(id);
+    this.#markDirty();
   }
 
-  /** Clear all mappings for the current content type. */
   clearMappings(): void {
-    this.#mappings.setValue([]);
-    this.#save();
+    this.#model.setMappings([]);
+    this.#markDirty();
   }
 
-  /** Return the full data object for the current content type. */
   getData(): any {
     const alias = this.#contentTypeAlias.value;
     if (!alias) return undefined;
     return {
       contentTypeAlias: alias,
-      enabled:          this.#enabled.value ?? false,
-      schemaType:       this.#schemaType.value ?? "",
-      mappings:         this.#mappings.value ?? [],
+      enabled:          (this.#enabled.value ?? false) && this.#model.toData().length > 0,
+      schemas:          this.#model.toData(),
+      additionalSchemas: this.#additionalSchemas.value ?? [],
+      autoMappingMode:   this.#autoMappingMode.value ?? "disabled",
+      autoMappingSuppressions: this.#autoMappingSuppressions.value ?? [],
     };
   }
 }

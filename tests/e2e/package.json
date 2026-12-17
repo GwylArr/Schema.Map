@@ -1,0 +1,27 @@
+{
+  "name": "schema-map-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Schema.Map end-to-end Playwright suite — see ../../docs/automated-testing/README.md",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --project=smoke",
+    "test:behaviour": "playwright test --project=behaviour",
+    "test:regression": "playwright test --project=regression",
+    "test:critical": "playwright test --project=critical",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "~1.59.1",
+    "@types/node": "^20.14.0",
+    "dotenv": "^16.4.5",
+    "dotenv-cli": "^7.4.4",
+    "typescript": "^5.4.5"
+  }
+}

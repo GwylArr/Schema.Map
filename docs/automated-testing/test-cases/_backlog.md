@@ -1,0 +1,20 @@
+# Schema.Map — prioritised test-case backlog
+
+> Seeded by the `/qa-plan` kickoff conversation from `project-context.md`. Refresh with `/qa-plan`. TC IDs are proposed placeholders until `/tc-new` allocates the real file and number — except rows already landed, which keep their real ID.
+> Last seeded: 2026-12-16
+
+| TC ID (proposed) | Title | Suite | Priority | Area | Notes |
+|---|---|---|---|---|---|
+| `TC-CTN-001` | A saved mapping renders the correct JSON-LD script on the content page | smoke | P0 | CTN | **Landed** — `docs/automated-testing/test-cases/TC-CTN-001-mapped-page-renders-json-ld.md`, worked example from scaffolding. |
+| `TC-CTN-002` | Rendered JSON-LD includes the automatically-mapped `inLanguage` property | regression | P1 | CTN | **Landed** — `docs/automated-testing/test-cases/TC-CTN-002-inlanguage-auto-mapped.md`. Spec currently **fails**: `SchemaMapService.CultureCode()` returns `""` for invariant content (its `content.Cultures` check matches Umbraco's empty-string invariant-culture key before falling back to the default language), so `inLanguage` renders as an empty string instead of `en-US`. Needs a product fix, not a test fix. |
+| `TC-CTN-<NNN>` | Multiple schema graphs render correctly on a single page | regression | P2 | CTN | Tied to the in-progress `multiple-schemas-graph` feature — hold until merged to `main`; see Out of scope in `project-context.md`. |
+| `TC-EDT-001` | Saving a mapping in the backoffice workspace persists after reload | smoke | P0 | EDT | **Landed** — `docs/automated-testing/test-cases/TC-EDT-001-mapping-persists-after-reload.md`. Critical path #1. |
+| `TC-EDT-<NNN>` | Auto-suggested mapping does not overwrite an existing manual mapping | regression | P0 | EDT | **Scope correction needed before authoring**: the suggestion feature lives only in the Schema.Map section's doctype-defaults editor (`auto-mapping-tab.element.ts`), not the per-document JSON-LD tab this backlog row implies — nothing is automatic on schema-type selection, it's an explicit "Apply N suggestions" button. The `407211e` commit actually fixed a dismissed-suggestion reappearing on re-render, not an overwrite bug. Retitle to target the doctype-defaults workspace (and consider splitting into a "never overwrites a manual mapping" TC and a "dismissal sticks" TC) before writing a spec. |
+| `TC-EDT-<NNN>` | Reordering mapped properties persists in the saved order | behaviour | P2 | EDT | Per the `reorder properties` commit. **Confirmed via code** (`Models/SchemaModels.cs`): every schema model's JSON-LD key order is fixed by `[JsonPropertyOrder]` on the C# model, independent of the order mappings are stored in — reordering is purely a UI/editing convenience and has no effect on rendered output. Scope the TC to the saved UI order only, not JSON-LD key order. |
+| `TC-ROL-<NNN>` | A user without `Schema.Map.EditDefaults` can view but not edit the Schema.Map section's content-type defaults | behaviour | P1 | ROL | **Confirmed via code** (`doctype-defaults-panel.element.ts`): "cannot edit" and "can see but not edit" are the same behaviour — without the permission, `observeCanEditDefaults` disables the save controls and shows a "You can view these defaults but don't have permission to edit them" banner; nothing is hidden. The two previously-separate rows are merged into this one. The per-document JSON-LD tab is unaffected by this permission (it only checks `Umb.Condition.WorkspaceAlias`, so any ordinary content-editor can fully edit per-page mappings) — that remains out of scope for this TC. Also no lower-permission test user/group exists in TestSite seed data (Users/UserGroups aren't uSync'd); the test needs to create one itself before a spec can be written. |
+
+## Next steps
+
+- Run `/tc-new` for each row, starting with the P0s, to allocate real `TC-<AREA>-<NNN>` IDs and draft the full TC files.
+- Decide on fixture-user setup for the `TC-ROL-<NNN>` row (no lower-permission test user/group exists in TestSite seed data yet) before writing its spec.
+- Re-run `/qa-plan` once `multiple-schemas-graph` merges to seed its own test cases.

@@ -1,6 +1,8 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Schema.Map.Authorization;
 using Schema.Map.Models;
 using Schema.Map.Services;
 using Umbraco.Cms.Core.PublishedCache;
@@ -32,12 +34,7 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         _contentCache               = contentCache;
     }
 
-    // ── Mapping persistence ───────────────────────────────────────────────────
-
-    /// <summary>
-    /// Returns the stored JSON-LD mapping for a content item.
-    /// Returns 204 if no mapping has been saved yet.
-    /// </summary>
+    /// <summary>Returns the stored mapping, or 204 if none has been saved.</summary>
     [HttpGet(Constants.Routes.MappingsGet)]
     [ProducesResponseType<JsonLdMappingData>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -47,9 +44,6 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         return data is null ? NoContent() : Ok(data);
     }
 
-    /// <summary>
-    /// Creates or replaces the JSON-LD mapping for a content item.
-    /// </summary>
     [HttpPost(Constants.Routes.MappingsSave)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -62,11 +56,29 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         return Ok();
     }
 
-    /// <summary>
-    /// Returns the resolved JSON-LD structured data object for a published content item.
-    /// Useful for previewing the output without rendering a full page.
-    /// Returns 404 if the content item does not exist, 204 if no mapping is configured.
-    /// </summary>
+    /// <summary>Deletes the item's own mapping so it falls back to the content type default.</summary>
+    [HttpDelete(Constants.Routes.MappingsDelete)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> DeleteMapping(string documentUnique, CancellationToken ct)
+    {
+        await _mappingStore.DeleteAsync(documentUnique, ct);
+        return Ok();
+    }
+
+    /// <summary>Resolves posted (not stored) mappings against this page so unsaved edits show; empty values if unpublished.</summary>
+    [HttpPost(Constants.Routes.MappingsSampleValues)]
+    [ProducesResponseType<SampleValuesResult>(StatusCodes.Status200OK)]
+    public IActionResult GetDocumentSampleValues(string documentUnique, [FromBody] List<JsonLdPropertyMapping> mappings)
+    {
+        if (!Guid.TryParse(documentUnique, out var guid)) return NotFound();
+
+        var content = _contentCache.GetById(guid);
+        return Ok(content is null
+            ? new SampleValuesResult(null, null, new())
+            : _schemaMapService.ResolveDocumentSampleValues(content, mappings ?? []));
+    }
+
+    /// <summary>Returns the resolved JSON-LD object; 404 if the item doesn't exist, 204 if no mapping is configured.</summary>
     [HttpGet(Constants.Routes.Render)]
     [ProducesResponseType<object>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -79,15 +91,10 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         var content = _contentCache.GetById(guid);
         if (content is null) return NotFound();
 
-        var schema = await _schemaMapService.ResolveAsync(content, ct);
+        var schema = await _schemaMapService.ResolveDocumentAsync(content, ct);
         return schema is null ? NoContent() : Ok(schema);
     }
 
-    // ── Doctype default persistence ───────────────────────────────────────────
-
-    /// <summary>
-    /// Returns all stored content-type default mappings.
-    /// </summary>
     [HttpGet(Constants.Routes.DoctypeDefaultsList)]
     [ProducesResponseType<IEnumerable<JsonLdDoctypeDefaultData>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetDoctypeDefaults(CancellationToken ct)
@@ -96,10 +103,16 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         return Ok(defaults);
     }
 
-    /// <summary>
-    /// Returns the stored default mapping for a content type.
-    /// Returns 204 if no default has been saved yet.
-    /// </summary>
+    /// <summary>Published pages of the comma-separated schema <paramref name="types"/>, for linking one schema to another.</summary>
+    [HttpGet(Constants.Routes.References)]
+    [ProducesResponseType<IReadOnlyList<ReferenceCandidate>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetReferenceCandidates([FromQuery] string types, CancellationToken ct)
+    {
+        var wanted = (types ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return Ok(await _schemaMapService.GetReferenceCandidatesAsync(wanted, ct));
+    }
+
+    /// <summary>Returns the stored default for a content type, or 204 if none.</summary>
     [HttpGet(Constants.Routes.DoctypeDefaultsGet)]
     [ProducesResponseType<JsonLdDoctypeDefaultData>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -109,10 +122,14 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         return data is null ? NoContent() : Ok(data);
     }
 
-    /// <summary>
-    /// Creates or replaces the default mapping for a content type.
-    /// </summary>
+    /// <summary>Resolves posted (not stored) mappings against the first published item of the type so unsaved edits show.</summary>
+    [HttpPost(Constants.Routes.DoctypeSampleValues)]
+    [ProducesResponseType<SampleValuesResult>(StatusCodes.Status200OK)]
+    public IActionResult GetSampleValues(string contentTypeAlias, [FromBody] List<JsonLdPropertyMapping> mappings)
+        => Ok(_schemaMapService.ResolveSampleValues(contentTypeAlias, mappings ?? []));
+
     [HttpPost(Constants.Routes.DoctypeDefaultsSave)]
+    [Authorize(Policy = SchemaMapPermissions.Policies.EditDefaults)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SaveDoctypeDefault([FromBody] JsonLdDoctypeDefaultData data, CancellationToken ct)
@@ -124,10 +141,8 @@ public class SchemaMapApiController : SchemaMapApiControllerBase
         return Ok();
     }
 
-    /// <summary>
-    /// Deletes the stored default mapping for a content type.
-    /// </summary>
     [HttpDelete(Constants.Routes.DoctypeDefaultsDelete)]
+    [Authorize(Policy = SchemaMapPermissions.Policies.EditDefaults)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> DeleteDoctypeDefault(string contentTypeAlias, CancellationToken ct)
     {

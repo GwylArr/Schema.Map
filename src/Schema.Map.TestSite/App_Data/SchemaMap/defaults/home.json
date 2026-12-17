@@ -1,0 +1,50 @@
+{
+  "contentTypeAlias": "home",
+  "schemaType": "Organization",
+  "enabled": true,
+  "additionalSchemas": [],
+  "autoMappingMode": "suggested",
+  "autoMappingSuppressions": [],
+  "mappings": [
+    {
+      "id": "31d4d1f8-ad24-4257-b8ba-74e6e08d9cb3",
+      "propertyAlias": "",
+      "jsonLdTerm": ""
+    },
+    {
+      "id": "c419849b-f78d-4413-8098-f6bd0b5c414d",
+      "propertyAlias": "SiteLogo",
+      "jsonLdTerm": "logo.url"
+    },
+    {
+      "id": "5474c18e-6ffa-4949-8b0d-569da750db39",
+      "propertyAlias": "@url",
+      "jsonLdTerm": "url"
+    },
+    {
+      "id": "1931edab-1ee2-4a8a-837e-32bc040d9a9e",
+      "propertyAlias": "@mediaWidth",
+      "jsonLdTerm": "logo.width"
+    },
+    {
+      "id": "6c620657-fe1c-4bc8-8804-e4d4db245d9b",
+      "propertyAlias": "@mediaHeight",
+      "jsonLdTerm": "logo.height"
+    },
+    {
+      "id": "95003055-9c0f-4648-ba52-91fa7cfb23b6",
+      "propertyAlias": "heroDescription",
+      "jsonLdTerm": "description"
+    },
+    {
+      "id": "6ebb2361-e674-413c-bdcd-27e1263e3529",
+      "propertyAlias": "heroCTACaption",
+      "jsonLdTerm": "logo.caption"
+    },
+    {
+      "id": "6ac1e3ea-2d41-4621-be59-8452918721fc",
+      "propertyAlias": "sitename",
+      "jsonLdTerm": "name"
+    }
+  ]
+}

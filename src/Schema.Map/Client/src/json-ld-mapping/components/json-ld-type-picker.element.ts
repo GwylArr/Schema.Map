@@ -7,10 +7,7 @@ import {
 import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import { SCHEMA_TYPES } from "../types.js";
 
-/**
- * A simple `<select>` that lists common schema.org `@type` values.
- * Fires a `change` event whose `detail.value` holds the selected type string.
- */
+/** Fires `change` with `detail.value` = the selected schema.org type. */
 @customElement("json-ld-type-picker")
 export class JsonLdTypePickerElement extends UmbLitElement {
   @property({ type: String })

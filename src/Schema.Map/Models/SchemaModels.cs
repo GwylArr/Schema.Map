@@ -2,55 +2,53 @@ using System.Text.Json.Serialization;
 
 namespace Schema.Map.Models;
 
-// ── Base ─────────────────────────────────────────────────────────────────────
-
-/// <summary>
-/// Base class for all schema.org structured-data models.
-/// The @context and @type are automatically set by each concrete type.
-/// </summary>
-public abstract class SchemaBase
+/// <summary>Wraps schema items in a JSON-LD graph; <c>@context</c> lives here, items in <c>@graph</c> omit it.</summary>
+public sealed class JsonLdGraphDocument
 {
     [JsonPropertyName("@context")]
-    public string Context => "https://schema.org";
+    public string Context { get; } = "https://schema.org";
 
+    [JsonPropertyName("@graph")]
+    // object, not SchemaBase: System.Text.Json would serialise only the declared type's properties.
+    public IReadOnlyList<object> Graph { get; init; } = [];
+}
+
+public abstract class SchemaBase
+{
+    // Negative orders put these before the derived type's own properties, which System.Text.Json would otherwise write first.
     [JsonPropertyName("@type")]
+    [JsonPropertyOrder(-100)]
     public string Type => GetSchemaType();
 
-    /// <summary>Returns the schema.org @type value for this concrete schema.</summary>
     protected abstract string GetSchemaType();
 
-    /// <summary>
-    /// Canonical URL of the item.
-    /// </summary>
+    /// <summary>Node id (<c>{page URL}#{type}</c>) so other schemas can reference it via <c>{ "@id": … }</c>.</summary>
+    [JsonPropertyName("@id")]
+    [JsonPropertyOrder(-90)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Id { get; set; }
+
     [JsonPropertyName("url")]
+    [JsonPropertyOrder(-80)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Url { get; set; }
 
-    /// <summary>
-    /// Name / title of the item.
-    /// </summary>
     [JsonPropertyName("name")]
+    [JsonPropertyOrder(-70)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Name { get; set; }
 
-    /// <summary>
-    /// Short description of the item.
-    /// </summary>
     [JsonPropertyName("description")]
+    [JsonPropertyOrder(-60)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Description { get; set; }
 
-    /// <summary>
-    /// Representative image.
-    /// </summary>
     [JsonPropertyName("image")]
+    [JsonPropertyOrder(-50)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ImageObjectSchema? Image { get; set; }
 }
 
-// ── Sub-types ─────────────────────────────────────────────────────────────────
-
-/// <summary>schema.org/ImageObject</summary>
 public sealed class ImageObjectSchema
 {
     [JsonPropertyName("@type")]
@@ -73,7 +71,6 @@ public sealed class ImageObjectSchema
     public string? Caption { get; set; }
 }
 
-/// <summary>schema.org/Person</summary>
 public sealed class PersonSchema
 {
     [JsonPropertyName("@type")]
@@ -112,7 +109,6 @@ public sealed class PersonSchema
     public PostalAddressSchema? Address { get; set; }
 }
 
-/// <summary>schema.org/Organization</summary>
 public sealed class OrganizationSchema
 {
     [JsonPropertyName("@type")]
@@ -143,7 +139,6 @@ public sealed class OrganizationSchema
     public PostalAddressSchema? Address { get; set; }
 }
 
-/// <summary>schema.org/PostalAddress</summary>
 public sealed class PostalAddressSchema
 {
     [JsonPropertyName("@type")]
@@ -170,7 +165,6 @@ public sealed class PostalAddressSchema
     public string? AddressCountry { get; set; }
 }
 
-/// <summary>schema.org/GeoCoordinates</summary>
 public sealed class GeoCoordinatesSchema
 {
     [JsonPropertyName("@type")]
@@ -185,7 +179,6 @@ public sealed class GeoCoordinatesSchema
     public double? Longitude { get; set; }
 }
 
-/// <summary>schema.org/Offer</summary>
 public sealed class OfferSchema
 {
     [JsonPropertyName("@type")]
@@ -208,7 +201,6 @@ public sealed class OfferSchema
     public string? Url { get; set; }
 }
 
-/// <summary>schema.org/Rating</summary>
 public sealed class RatingSchema
 {
     [JsonPropertyName("@type")]
@@ -227,9 +219,6 @@ public sealed class RatingSchema
     public string? WorstRating { get; set; }
 }
 
-// ── Top-level schema types ────────────────────────────────────────────────────
-
-/// <summary>schema.org/Article</summary>
 public sealed class ArticleSchema : SchemaBase
 {
     protected override string GetSchemaType() => "Article";
@@ -279,7 +268,6 @@ public sealed class ArticleSchema : SchemaBase
     public string? ThumbnailUrl { get; set; }
 }
 
-/// <summary>schema.org/BlogPosting</summary>
 public sealed class BlogPostingSchema : SchemaBase
 {
     protected override string GetSchemaType() => "BlogPosting";
@@ -317,7 +305,6 @@ public sealed class BlogPostingSchema : SchemaBase
     public string? InLanguage { get; set; }
 }
 
-/// <summary>schema.org/WebPage</summary>
 public sealed class WebPageSchema : SchemaBase
 {
     protected override string GetSchemaType() => "WebPage";
@@ -339,7 +326,6 @@ public sealed class WebPageSchema : SchemaBase
     public string? InLanguage { get; set; }
 }
 
-/// <summary>schema.org/WebSite</summary>
 public sealed class WebSiteSchema : SchemaBase
 {
     protected override string GetSchemaType() => "WebSite";
@@ -353,7 +339,6 @@ public sealed class WebSiteSchema : SchemaBase
     public string? InLanguage { get; set; }
 }
 
-/// <summary>schema.org/NewsArticle</summary>
 public sealed class NewsArticleSchema : SchemaBase
 {
     protected override string GetSchemaType() => "NewsArticle";
@@ -395,7 +380,6 @@ public sealed class NewsArticleSchema : SchemaBase
     public string? InLanguage { get; set; }
 }
 
-/// <summary>schema.org/Product</summary>
 public sealed class ProductSchema : SchemaBase
 {
     protected override string GetSchemaType() => "Product";
@@ -421,7 +405,6 @@ public sealed class ProductSchema : SchemaBase
     public string? Gtin { get; set; }
 }
 
-/// <summary>schema.org/LocalBusiness</summary>
 public sealed class LocalBusinessSchema : SchemaBase
 {
     protected override string GetSchemaType() => "LocalBusiness";
@@ -451,7 +434,6 @@ public sealed class LocalBusinessSchema : SchemaBase
     public string[]? SameAs { get; set; }
 }
 
-/// <summary>schema.org/Event</summary>
 public sealed class EventSchema : SchemaBase
 {
     protected override string GetSchemaType() => "Event";
@@ -485,7 +467,6 @@ public sealed class EventSchema : SchemaBase
     public string? EventAttendanceMode { get; set; }
 }
 
-/// <summary>schema.org/FAQPage</summary>
 public sealed class FaqPageSchema : SchemaBase
 {
     protected override string GetSchemaType() => "FAQPage";
@@ -495,7 +476,6 @@ public sealed class FaqPageSchema : SchemaBase
     public string? MainEntity { get; set; }
 }
 
-/// <summary>schema.org/Recipe</summary>
 public sealed class RecipeSchema : SchemaBase
 {
     protected override string GetSchemaType() => "Recipe";
@@ -541,7 +521,6 @@ public sealed class RecipeSchema : SchemaBase
     public string? Keywords { get; set; }
 }
 
-/// <summary>schema.org/Review</summary>
 public sealed class ReviewSchema : SchemaBase
 {
     protected override string GetSchemaType() => "Review";
@@ -571,7 +550,6 @@ public sealed class ReviewSchema : SchemaBase
     public OrganizationSchema? Publisher { get; set; }
 }
 
-/// <summary>schema.org/VideoObject</summary>
 public sealed class VideoObjectSchema : SchemaBase
 {
     protected override string GetSchemaType() => "VideoObject";
@@ -631,6 +609,50 @@ public sealed class PersonPageSchema : SchemaBase
     public PostalAddressSchema? Address { get; set; }
 }
 
+public sealed class ContactPageSchema : SchemaBase
+{
+    protected override string GetSchemaType() => "ContactPage";
+
+    [JsonPropertyName("breadcrumb")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Breadcrumb { get; set; }
+
+    [JsonPropertyName("dateModified")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DateModified { get; set; }
+
+    [JsonPropertyName("inLanguage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InLanguage { get; set; }
+}
+
+public sealed class SearchResultsPageSchema : SchemaBase
+{
+    protected override string GetSchemaType() => "SearchResultsPage";
+
+    [JsonPropertyName("breadcrumb")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Breadcrumb { get; set; }
+}
+
+public sealed class HowToSchema : SchemaBase
+{
+    protected override string GetSchemaType() => "HowTo";
+
+    [JsonPropertyName("totalTime")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TotalTime { get; set; }
+
+    [JsonPropertyName("estimatedCost")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EstimatedCost { get; set; }
+
+    /// <summary>HowToStep[]; not yet populated by <see cref="Services.SchemaMapService"/> (one property cannot express a step list), kept for a future repeatable-mapping UI.</summary>
+    [JsonPropertyName("step")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Step { get; set; }
+}
+
 /// <summary>schema.org/Organization (as top-level type)</summary>
 public sealed class OrganizationPageSchema : SchemaBase
 {
@@ -651,4 +673,28 @@ public sealed class OrganizationPageSchema : SchemaBase
     [JsonPropertyName("address")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PostalAddressSchema? Address { get; set; }
+}
+
+public sealed class BreadcrumbListSchema : SchemaBase
+{
+    protected override string GetSchemaType() => "BreadcrumbList";
+
+    [JsonPropertyName("itemListElement")]
+    public List<ListItemSchema> ItemListElement { get; set; } = [];
+}
+
+public sealed class ListItemSchema
+{
+    [JsonPropertyName("@type")]
+    public string Type => "ListItem";
+
+    [JsonPropertyName("position")]
+    public int Position { get; set; }
+
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    [JsonPropertyName("item")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Item { get; set; }
 }

@@ -6,26 +6,12 @@ using Umbraco.Cms.Core.Models.PublishedContent;
 
 namespace Schema.Map.TagHelpers;
 
-/// <summary>
-/// Renders a <c>&lt;script type="application/ld+json"&gt;</c> tag containing
-/// the resolved schema.org structured data for the given content item.
-///
-/// <para>Usage in Razor views (after adding the tag helper to _ViewImports.cshtml):</para>
-/// <code>
-///   &lt;schema-map asp-content="Model" /&gt;
-/// </code>
-///
-/// <para>
-/// The tag renders nothing if no mapping has been configured for the content
-/// item, so it is safe to add to a shared layout.
-/// </para>
-/// </summary>
+/// <summary>Renders a <c>&lt;script type="application/ld+json"&gt;</c> for the content item; renders nothing without a mapping, so it is safe in a shared layout.</summary>
 [HtmlTargetElement("schema-map")]
 public sealed class JsonLdTagHelper : TagHelper
 {
     private readonly ISchemaMapService _schemaMapService;
 
-    /// <summary>The Umbraco published content item to generate JSON-LD for.</summary>
     [HtmlAttributeName("asp-content")]
     public IPublishedContent? Content { get; set; }
 
@@ -48,7 +34,7 @@ public sealed class JsonLdTagHelper : TagHelper
 
         if (Content is null) return;
 
-        var schema = await _schemaMapService.ResolveAsync(Content);
+        var schema = await _schemaMapService.ResolveDocumentAsync(Content);
         if (schema is null) return;
 
         var json = JsonSerializer.Serialize<object>(schema, JsonOptions);

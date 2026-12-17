@@ -1,15 +1,6 @@
-import { JSON_LD_MAPPING_WORKSPACE_VIEW_ALIAS } from "./types.js";
+import { JSON_LD_MAPPING_WORKSPACE_VIEW_ALIAS, SCHEMA_MAP_SECTION_ALIAS } from "./types.js";
 
-/**
- * Manifest for the JSON-LD Mapping workspace view.
- *
- * We attach a `workspaceView` to the built-in Umbraco document workspace
- * (`Umb.Workspace.Document`) so it appears on every content item as an
- * extra tab alongside "Content", "Info", etc.
- *
- * We also register a `workspaceContext` that provides the
- * `JsonLdMappingWorkspaceViewContext` to the view and any child elements.
- */
+/** Workspace view (an extra tab on Umb.Workspace.Document) plus the workspaceContext providing JsonLdMappingWorkspaceViewContext, and a dedicated Schema.Map section for doctype defaults. */
 const contextManifest: UmbExtensionManifest = {
   type: "workspaceContext",
   alias: "Schema.Map.WorkspaceContext.JsonLdMapping",
@@ -42,6 +33,23 @@ const viewManifest: UmbExtensionManifest = {
   ],
 };
 
+const sectionManifest: UmbExtensionManifest = {
+  type: "section",
+  alias: SCHEMA_MAP_SECTION_ALIAS,
+  name: "Schema.Map",
+  weight: 200,
+  meta: {
+    label: "Schema.Map",
+    pathname: "schema-map",
+  },
+  conditions: [
+    {
+      alias: "Umb.Condition.SectionUserPermission",
+      match: SCHEMA_MAP_SECTION_ALIAS,
+    },
+  ],
+};
+
 const dashboardManifest: UmbExtensionManifest = {
   type: "dashboard",
   alias: "Schema.Map.Dashboard.JsonLdDefaults",
@@ -49,25 +57,35 @@ const dashboardManifest: UmbExtensionManifest = {
   js: () => import("./dashboard/json-ld-mapping-dashboard.element.js"),
   meta: {
     label: "JSON-LD Defaults",
+    pathname: "json-ld-defaults",
   },
   conditions: [
     {
       alias: "Umb.Condition.SectionAlias",
-      match: "Umb.Section.Content",
+      match: SCHEMA_MAP_SECTION_ALIAS,
     },
   ],
 };
 
-const modalManifest: UmbExtensionManifest = {
-  type: "modal",
-  alias: "Schema.Map.Modal.DoctypeDefaults",
-  name: "Doctype Defaults Modal",
-  js: () => import("./components/doctype-defaults-modal.element.js"),
+/** Content-type menu in the Schema.Map section sidebar; selection is shared with `dashboardManifest` via `jsonLdDashboardSelection`, not URL routing. */
+const sidebarAppManifest: UmbExtensionManifest = {
+  type: "sectionSidebarApp",
+  alias: "Schema.Map.SectionSidebarApp.ContentTypes",
+  name: "JSON-LD Content Types Sidebar",
+  js: () => import("./sidebar/json-ld-content-type-sidebar.element.js"),
+  weight: 100,
+  conditions: [
+    {
+      alias: "Umb.Condition.SectionAlias",
+      match: SCHEMA_MAP_SECTION_ALIAS,
+    },
+  ],
 };
 
 export const manifests: UmbExtensionManifest[] = [
+  sectionManifest,
   contextManifest,
   viewManifest,
   dashboardManifest,
-  modalManifest,
+  sidebarAppManifest,
 ];

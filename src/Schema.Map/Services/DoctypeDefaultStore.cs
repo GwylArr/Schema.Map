@@ -4,16 +4,7 @@ using Schema.Map.Models;
 
 namespace Schema.Map.Services;
 
-/// <summary>
-/// File-based implementation of <see cref="IDoctypeDefaultStore"/>.
-///
-/// Doctype defaults are stored as JSON files under
-/// <c>{contentRoot}/App_Data/SchemaMap/defaults/{contentTypeAlias}.json</c>.
-///
-/// This keeps the data alongside the Umbraco site, survives deployments, and
-/// requires no database migrations. Each file is a single
-/// <see cref="JsonLdDoctypeDefaultData"/> object.
-/// </summary>
+/// <summary>File-based store at <c>{contentRoot}/App_Data/SchemaMap/defaults/{contentTypeAlias}.json</c>.</summary>
 public sealed class DoctypeDefaultStore : IDoctypeDefaultStore
 {
     private readonly string _storageRoot;
@@ -77,11 +68,8 @@ public sealed class DoctypeDefaultStore : IDoctypeDefaultStore
         return results;
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
-
     private string FilePath(string contentTypeAlias)
     {
-        // Sanitise the alias so it is safe as a filename.
         var safe = string.Concat(contentTypeAlias.Select(c =>
             Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         return Path.Combine(_storageRoot, $"{safe}.json");

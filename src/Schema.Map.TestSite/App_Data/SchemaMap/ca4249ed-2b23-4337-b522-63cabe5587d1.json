@@ -1,0 +1,37 @@
+{
+  "documentUnique": "ca4249ed-2b23-4337-b522-63cabe5587d1",
+  "schemaType": "Organization",
+  "enabled": true,
+  "mappings": [
+    {
+      "id": "90f1a36a-e7b1-4dd9-8bb9-58af27d02f2e",
+      "propertyAlias": "",
+      "jsonLdTerm": ""
+    },
+    {
+      "id": "187ffbd2-9dab-428a-9105-3c3f39f07b61",
+      "propertyAlias": "@name",
+      "jsonLdTerm": "name"
+    },
+    {
+      "id": "841ed349-55b4-4e99-bb41-9b19907695a4",
+      "propertyAlias": "@url",
+      "jsonLdTerm": "url"
+    },
+    {
+      "id": "cbd121da-36a6-4fb4-958f-5ea34dd3ba12",
+      "propertyAlias": "",
+      "jsonLdTerm": "potentialAction"
+    },
+    {
+      "id": "6daa703f-c443-481b-b676-e189670ac29b",
+      "propertyAlias": "",
+      "jsonLdTerm": "image.url"
+    },
+    {
+      "id": "cef41949-cd88-4f47-aa42-481b9a93b7ed",
+      "propertyAlias": "",
+      "jsonLdTerm": "image.width"
+    }
+  ]
+}

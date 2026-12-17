@@ -4,16 +4,7 @@ using Schema.Map.Models;
 
 namespace Schema.Map.Services;
 
-/// <summary>
-/// File-based implementation of <see cref="IMappingStore"/>.
-///
-/// Mappings are stored as JSON files under
-/// <c>{contentRoot}/App_Data/SchemaMap/{documentUnique}.json</c>.
-///
-/// This keeps the data alongside the Umbraco site, survives deployments, and
-/// requires no database migrations.  Each file is a single
-/// <see cref="JsonLdMappingData"/> object.
-/// </summary>
+/// <summary>File-based store at <c>{contentRoot}/App_Data/SchemaMap/{documentUnique}.json</c>.</summary>
 public sealed class MappingStore : IMappingStore
 {
     private readonly string _storageRoot;
@@ -54,12 +45,9 @@ public sealed class MappingStore : IMappingStore
         return Task.CompletedTask;
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
-
     private string FilePath(string documentUnique)
     {
-        // Sanitise the unique so it is safe as a filename (it is a GUID so this
-        // is largely belt-and-braces, but guard against custom strings too).
+        // Keys are GUIDs, but sanitise in case of custom strings.
         var safe = string.Concat(documentUnique.Select(c =>
             Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         return Path.Combine(_storageRoot, $"{safe}.json");
