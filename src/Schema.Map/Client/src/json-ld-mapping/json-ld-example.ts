@@ -55,7 +55,21 @@ function buildNode(
     }
 
     if (p.subType) {
-      const child = buildNode(SCHEMA_SUB_TYPES[p.subType] ?? [], term, required, mapped, sampleValues, hasSample);
+      // An ImageObject is mapped as a single property (e.g. "author.image"), not via a ".url" sub-row — the
+      // picked property's own value feeds the container's "url", mirroring BuildImageSub's fallback in C#.
+      let childMapped = mapped;
+      let childSampleValues = sampleValues;
+      if (p.subType === "ImageObject") {
+        const urlTerm = `${term}.url`;
+        if (!mapped.has(urlTerm) && mapped.has(term)) {
+          childMapped = new Map(mapped);
+          childMapped.set(urlTerm, mapped.get(term)!);
+        }
+        if (!(urlTerm in sampleValues) && term in sampleValues) {
+          childSampleValues = { ...sampleValues, [urlTerm]: sampleValues[term] };
+        }
+      }
+      const child = buildNode(SCHEMA_SUB_TYPES[p.subType] ?? [], term, required, childMapped, childSampleValues, hasSample);
       if (Object.keys(child).length > 0) {
         node[p.term] = { "@type": p.subType, ...child };
       }

@@ -19,6 +19,7 @@ public class SchemaMapServiceSchemaBuildersTests
         {
             ["author.name"] = "Ada Lovelace",
             ["author.url"] = "https://example.com/ada",
+            ["author.image"] = "https://example.com/ada.jpg",
             ["author.jobTitle"] = "Mathematician",
             ["author.email"] = "ada@example.com",
             // A sibling prefix must not leak in.
@@ -30,6 +31,7 @@ public class SchemaMapServiceSchemaBuildersTests
         Assert.NotNull(result);
         Assert.Equal("Ada Lovelace", result!.Name);
         Assert.Equal("https://example.com/ada", result.Url);
+        Assert.Equal("https://example.com/ada.jpg", result.Image?.Url);
         Assert.Equal("Mathematician", result.JobTitle);
         Assert.Equal("ada@example.com", result.Email);
     }
@@ -49,6 +51,7 @@ public class SchemaMapServiceSchemaBuildersTests
         {
             ["publisher.name"] = "Acme Inc",
             ["publisher.url"] = "https://acme.example",
+            ["publisher.logo"] = "https://acme.example/logo.png",
             ["publisher.telephone"] = "+1 555 0100",
         };
 
@@ -57,6 +60,7 @@ public class SchemaMapServiceSchemaBuildersTests
         Assert.NotNull(result);
         Assert.Equal("Acme Inc", result!.Name);
         Assert.Equal("https://acme.example", result.Url);
+        Assert.Equal("https://acme.example/logo.png", result.Logo?.Url);
         Assert.Equal("+1 555 0100", result.Telephone);
     }
 

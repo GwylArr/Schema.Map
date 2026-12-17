@@ -7,6 +7,7 @@ using Schema.Map.Models;
 using Umbraco.Cms.Core.Models.Blocks;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.PropertyEditors.ValueConverters;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.PublishedCache;
@@ -295,6 +296,21 @@ public sealed class SchemaMapService : ISchemaMapService
         return string.IsNullOrWhiteSpace(url) || url == "#" ? null : url;
     }
 
+    /// <summary>
+    /// Resolves an Image Cropper property's site-relative <c>Src</c> (e.g. <c>/media/xyz/photo.jpg</c>) to an
+    /// absolute URL, using the page's own scheme and host — Image Cropper values carry no host of their own,
+    /// unlike a Media Picker item whose <see cref="IPublishedContent.Url"/> already resolves absolutely.
+    /// </summary>
+    internal static string? AbsoluteMediaUrl(string? pageUrl, string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath)) return null;
+        if (relativePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || relativePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            return relativePath;
+        if (pageUrl is null || !Uri.TryCreate(pageUrl, UriKind.Absolute, out var baseUri)) return null;
+        return new Uri(baseUri, relativePath).ToString();
+    }
+
     /// <summary>The page's culture code (e.g. "en-GB"): the request culture for variant content, otherwise the default language.</summary>
     private string? CultureCode(IPublishedContent content)
         // The language list is cached in memory, so blocking here is cheap.
@@ -426,6 +442,8 @@ public sealed class SchemaMapService : ISchemaMapService
                 IEnumerable<string> list                => string.Join(", ", list),
                 IPublishedContent link                  => link.Url(mode: UrlMode.Absolute),
                 IEnumerable<IPublishedContent> links    => links.FirstOrDefault()?.Url(mode: UrlMode.Absolute) ?? string.Empty,
+                // An Image Cropper used directly on the property (rather than via a Media Picker) has no host of its own.
+                ImageCropperValue cropper                => AbsoluteMediaUrl(PageUrl(content), cropper.Src) ?? string.Empty,
                 // Rich Text Editor properties convert to this (Markup + any inline blocks), not a plain string.
                 IRichTextEditorIntermediateValue rte    => PlainTextFromHtml(rte.Markup),
                 _                                       => raw.ToString() ?? string.Empty,
@@ -481,6 +499,7 @@ public sealed class SchemaMapService : ISchemaMapService
         {
             Name     = name,
             Url      = V(v, $"{prefix}.url"),
+            Image    = BuildImageSub(v, $"{prefix}.image"),
             JobTitle = V(v, $"{prefix}.jobTitle"),
             Email    = V(v, $"{prefix}.email"),
         };
@@ -494,6 +513,7 @@ public sealed class SchemaMapService : ISchemaMapService
         {
             Name      = name,
             Url       = V(v, $"{prefix}.url"),
+            Logo      = BuildImageSub(v, $"{prefix}.logo"),
             Telephone = V(v, $"{prefix}.telephone"),
         };
     }
