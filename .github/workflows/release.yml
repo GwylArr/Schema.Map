@@ -9,7 +9,7 @@ name: Release Package
 #
 # One-off setup:
 #   1. On nuget.org: your username > Trusted Publishing > add a policy with
-#        Repository Owner: GwylRichards-CTI    Repository: Schema.Map    Workflow File: release.yml
+#        Repository Owner: GwylArr    Repository: Schema.Map    Workflow File: release.yml
 #   2. In this repository: Settings > Secrets and variables > Actions > add the secret NUGET_USER,
 #      set to your nuget.org username (the profile name, not your email address)
 

@@ -16,8 +16,8 @@
     <PackageTags>umbraco;umbraco-marketplace</PackageTags>
     <Authors>Gwyl Richards, Kat Dixon</Authors>
     <Copyright>$([System.DateTime]::UtcNow.ToString(`yyyy`)) © Gwyl Richards, Kat Dixon</Copyright>
-    <PackageProjectUrl>https://github.com/GwylRichards-CTI/Schema.Map</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/GwylRichards-CTI/Schema.Map</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/GwylArr/Schema.Map</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/GwylArr/Schema.Map</RepositoryUrl>
     <PackageReadmeFile>README_nuget.md</PackageReadmeFile>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

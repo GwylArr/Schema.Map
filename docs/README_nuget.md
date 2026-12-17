@@ -2,7 +2,7 @@
 
 [![Downloads](https://img.shields.io/nuget/dt/Umbraco.Community.Schema.Map?color=cc9900)](https://www.nuget.org/packages/Umbraco.Community.Schema.Map/)
 [![NuGet](https://img.shields.io/nuget/vpre/Umbraco.Community.Schema.Map?color=0273B3)](https://www.nuget.org/packages/Umbraco.Community.Schema.Map)
-[![GitHub license](https://img.shields.io/github/license/GwylRichards-CTI/Schema.Map?color=8AB803)](https://github.com/GwylRichards-CTI/Schema.Map/blob/main/LICENSE)
+[![GitHub license](https://img.shields.io/github/license/GwylArr/Schema.Map?color=8AB803)](https://github.com/GwylArr/Schema.Map/blob/main/LICENSE)
 
 Schema.Map is an Umbraco package (v17+) that lets editors map content properties to [schema.org](https://schema.org) structured data through the backoffice, then automatically renders the result as a `<script type="application/ld+json">` tag on the front end — no code changes required per content type.
 
@@ -36,7 +36,7 @@ Article · BlogPosting · WebPage · WebSite · NewsArticle · Product · LocalB
 
 ## Source & contributing
 
-[github.com/GwylRichards-CTI/Schema.Map](https://github.com/GwylRichards-CTI/Schema.Map)
+[github.com/GwylArr/Schema.Map](https://github.com/GwylArr/Schema.Map)
 
 ## Authors
 
