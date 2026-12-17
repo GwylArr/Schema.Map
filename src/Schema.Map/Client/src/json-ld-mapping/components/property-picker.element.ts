@@ -19,12 +19,8 @@ interface BlockGroup {
 }
 
 /**
- * A single picker for "what supplies this value": the content type's own properties, properties
- * reachable inside its Block Grid/List blocks (grouped by grid property, then expandable per block
- * type), built-in page values, "Not mapped" and "Custom…" — kept visually apart from one another.
- *
- * Fires `change` (detail: `{ value: string }`); `""` clears the mapping, `CUSTOM_PROPERTY_VALUE`
- * asks the caller to switch this row into free-form custom mode.
+ * Picker for "what supplies this value": content type properties, block properties, built-ins, "Not mapped" or "Custom…".
+ * Fires `change` (detail: `{ value }`); `""` clears the mapping, `CUSTOM_PROPERTY_VALUE` switches the row to custom mode.
  */
 @customElement("property-picker")
 export class PropertyPickerElement extends UmbLitElement {

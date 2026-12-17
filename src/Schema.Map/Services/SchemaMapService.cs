@@ -287,6 +287,8 @@ public sealed class SchemaMapService : ISchemaMapService
     // Size of the media item picked for the sibling "<prefix>.url" term.
     private const string BuiltInMediaWidth  = "@mediaWidth";
     private const string BuiltInMediaHeight = "@mediaHeight";
+    /// <summary>A term the editor cleared: outputs nothing, and being non-empty it also blocks inheriting the default.</summary>
+    internal const string BuiltInNone = "@none";
 
     /// <summary>The page's absolute URL, or null when it has no routable URL.</summary>
     private static string? PageUrl(IPublishedContent content)
@@ -302,12 +304,8 @@ public sealed class SchemaMapService : ISchemaMapService
             () => _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult());
 
     /// <summary>
-    /// Pure culture-selection logic, extracted from <see cref="CultureCode"/> for unit testing: given
-    /// a content item's culture keys, picks the current UI culture if present, otherwise the first
-    /// culture, otherwise falls back to the default language. Invariant content still carries a single
-    /// <c>""</c> entry in <c>Cultures</c> (Umbraco's internal placeholder for the invariant culture) —
-    /// excluded here so only real variant culture keys count; otherwise this would return <c>""</c>
-    /// instead of falling back to the default language.
+    /// <see cref="CultureCode"/> as a pure function. Invariant content carries a <c>""</c> placeholder in
+    /// <c>Cultures</c>, which is ignored so it falls back to the default language.
     /// </summary>
     internal static string? ResolveCultureCode(
         IEnumerable<string> cultureKeys,
@@ -386,7 +384,8 @@ public sealed class SchemaMapService : ISchemaMapService
 
         foreach (var m in mappings)
         {
-            if (string.IsNullOrWhiteSpace(m.JsonLdTerm) || string.IsNullOrWhiteSpace(m.PropertyAlias))
+            if (string.IsNullOrWhiteSpace(m.JsonLdTerm) || string.IsNullOrWhiteSpace(m.PropertyAlias)
+                || m.PropertyAlias == BuiltInNone)
                 continue;
 
             // Image size is read from the media item after the loop, once we know which one was picked.

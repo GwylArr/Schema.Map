@@ -2,14 +2,7 @@ using Schema.Map.Services;
 
 namespace Schema.Map.Tests.Unit;
 
-/// <summary>
-/// Regression coverage for the invariant-content bug found by
-/// `TC-CTN-002` (docs/automated-testing/test-cases/TC-CTN-002-inlanguage-auto-mapped.md):
-/// invariant content's <c>IPublishedContent.Cultures</c> still carries a single <c>""</c>
-/// entry (Umbraco's internal placeholder for the invariant culture), which used to be
-/// mistaken for a real variant culture and returned as-is instead of falling back to the
-/// site's default language.
-/// </summary>
+/// <summary>Covers <c>ResolveCultureCode</c>, including invariant content's <c>""</c> placeholder culture (TC-CTN-002).</summary>
 public class SchemaMapServiceCultureCodeTests
 {
     [Fact]

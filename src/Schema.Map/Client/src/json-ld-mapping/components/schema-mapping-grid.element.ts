@@ -18,6 +18,7 @@ import {
   SCHEMA_TYPE_PROPERTIES,
   SCHEMA_SUB_TYPES,
   CUSTOM_PROPERTY_VALUE,
+  NO_VALUE_ALIAS,
   type JsonLdBlockPropertyOption,
   type JsonLdPropertyMapping,
   type SchemaProperty,
@@ -74,6 +75,8 @@ export class SchemaMappingGridElement extends UmbLitElement {
   @property({ attribute: false }) mappings: JsonLdPropertyMapping[] = [];
   @property({ attribute: false }) propertyTypes: UmbPropertyTypeModel[] = [];
   @property({ attribute: false }) blockPropertyOptions: JsonLdBlockPropertyOption[] = [];
+  /** Off for a page following the default: the cleanup emits changes, and merely viewing would save an override. */
+  @property({ attribute: false }) cleanupOrphans = true;
   @property({ attribute: false }) suggestions: Record<string, TermSuggestion> = {};
 
   /** Pages that can be linked to, by sub-type (e.g. Organization). */
@@ -93,7 +96,7 @@ export class SchemaMappingGridElement extends UmbLitElement {
 
   override willUpdate(changed: Map<string, unknown>) {
     if (changed.has("schemaType") && this._dismissedTerms.size > 0) this._dismissedTerms = new Set();
-    if (changed.has("mappings") || changed.has("schemaType")) this.#cleanupOrphanedImageSubMappings();
+    if (this.cleanupOrphans && (changed.has("mappings") || changed.has("schemaType"))) this.#cleanupOrphanedImageSubMappings();
   }
 
   /**
@@ -105,7 +108,7 @@ export class SchemaMappingGridElement extends UmbLitElement {
     for (const container of this.#imageContainerTerms(SCHEMA_TYPE_PROPERTIES[this.schemaType] ?? [], "")) {
       for (const sp of SCHEMA_SUB_TYPES.ImageObject ?? []) {
         const subTerm = `${container}.${sp.term}`;
-        if (this.mappings.some((m) => m.jsonLdTerm === subTerm && m.propertyAlias)) this.#emit(subTerm, "");
+        if (this.mappings.some((m) => m.jsonLdTerm === subTerm && m.propertyAlias && m.propertyAlias !== NO_VALUE_ALIAS)) this.#emit(subTerm, "");
       }
     }
   }
@@ -193,8 +196,11 @@ export class SchemaMappingGridElement extends UmbLitElement {
     const term = parentTerm ? `${parentTerm}.${p.term}` : p.term;
     // ImageObject is mapped as a single property (its url/width/height auto-fill from the picked media item), not via sub-property rows.
     const subProps = p.subType && p.subType !== "ImageObject" ? (SCHEMA_SUB_TYPES[p.subType] ?? []) : [];
-    const saved = this.mappings.find((m) => m.jsonLdTerm === term)?.propertyAlias ?? "";
-    const suggestion = !saved && !this._dismissedTerms.has(term) ? this.suggestions[term] : undefined;
+    const rawSaved = this.mappings.find((m) => m.jsonLdTerm === term)?.propertyAlias ?? "";
+    // A cleared term shows as unmapped, with no suggestion nudging it back.
+    const cleared = rawSaved === NO_VALUE_ALIAS;
+    const saved = cleared ? "" : rawSaved;
+    const suggestion = !saved && !cleared && !this._dismissedTerms.has(term) ? this.suggestions[term] : undefined;
     const alias = saved || suggestion?.propertyAlias || "";
     const savedRef = saved.startsWith(REF_PREFIX) ? saved : "";
     const known = this.propertyTypes.some((pt) => pt.alias === alias)
