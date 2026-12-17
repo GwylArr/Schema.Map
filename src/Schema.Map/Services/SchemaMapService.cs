@@ -491,6 +491,16 @@ public sealed class SchemaMapService : ISchemaMapService
     private static string? V(Dictionary<string, string> v, string key)
         => v.TryGetValue(key, out var val) ? val : null;
 
+    // A "sameAs" property is comma-separated (the same convention ResolveValues uses to flatten a multi-value
+    // picker, e.g. for a list of social-profile URLs), so it's split back out into the string[] schema.org expects.
+    private static string[]? SameAsArray(Dictionary<string, string> v, string key)
+    {
+        var raw = V(v, key);
+        if (raw is null) return null;
+        var items = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return items.Length > 0 ? items : null;
+    }
+
     internal static PersonSchema? BuildPersonSub(Dictionary<string, string> v, string prefix)
     {
         var name = V(v, $"{prefix}.name");
@@ -502,6 +512,8 @@ public sealed class SchemaMapService : ISchemaMapService
             Image    = BuildImageSub(v, $"{prefix}.image"),
             JobTitle = V(v, $"{prefix}.jobTitle"),
             Email    = V(v, $"{prefix}.email"),
+            SameAs   = SameAsArray(v, $"{prefix}.sameAs"),
+            Address  = BuildAddressSub(v, $"{prefix}.address"),
         };
     }
 
@@ -515,6 +527,8 @@ public sealed class SchemaMapService : ISchemaMapService
             Url       = V(v, $"{prefix}.url"),
             Logo      = BuildImageSub(v, $"{prefix}.logo"),
             Telephone = V(v, $"{prefix}.telephone"),
+            SameAs    = SameAsArray(v, $"{prefix}.sameAs"),
+            Address   = BuildAddressSub(v, $"{prefix}.address"),
         };
     }
 

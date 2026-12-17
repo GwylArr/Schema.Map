@@ -22,6 +22,9 @@ public class SchemaMapServiceSchemaBuildersTests
             ["author.image"] = "https://example.com/ada.jpg",
             ["author.jobTitle"] = "Mathematician",
             ["author.email"] = "ada@example.com",
+            ["author.sameAs"] = "https://twitter.com/ada, https://linkedin.com/in/ada",
+            ["author.address.streetAddress"] = "1 Babbage Row",
+            ["author.address.addressLocality"] = "London",
             // A sibling prefix must not leak in.
             ["publisher.name"] = "Someone Else",
         };
@@ -34,6 +37,9 @@ public class SchemaMapServiceSchemaBuildersTests
         Assert.Equal("https://example.com/ada.jpg", result.Image?.Url);
         Assert.Equal("Mathematician", result.JobTitle);
         Assert.Equal("ada@example.com", result.Email);
+        Assert.Equal(["https://twitter.com/ada", "https://linkedin.com/in/ada"], result.SameAs);
+        Assert.Equal("1 Babbage Row", result.Address?.StreetAddress);
+        Assert.Equal("London", result.Address?.AddressLocality);
     }
 
     [Fact]
@@ -53,6 +59,9 @@ public class SchemaMapServiceSchemaBuildersTests
             ["publisher.url"] = "https://acme.example",
             ["publisher.logo"] = "https://acme.example/logo.png",
             ["publisher.telephone"] = "+1 555 0100",
+            ["publisher.sameAs"] = "https://twitter.com/acme",
+            ["publisher.address.streetAddress"] = "1 Acme Way",
+            ["publisher.address.addressCountry"] = "US",
         };
 
         var result = SchemaMapService.BuildOrganizationSub(values, "publisher");
@@ -62,6 +71,9 @@ public class SchemaMapServiceSchemaBuildersTests
         Assert.Equal("https://acme.example", result.Url);
         Assert.Equal("https://acme.example/logo.png", result.Logo?.Url);
         Assert.Equal("+1 555 0100", result.Telephone);
+        Assert.Equal(["https://twitter.com/acme"], result.SameAs);
+        Assert.Equal("1 Acme Way", result.Address?.StreetAddress);
+        Assert.Equal("US", result.Address?.AddressCountry);
     }
 
     [Fact]
