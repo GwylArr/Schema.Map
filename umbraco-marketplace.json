@@ -10,5 +10,19 @@
     "IssueTrackerUrl": "https://github.com/GwylArr/Schema.Map/issues",
     "PackageType": "Package",
     "Tags": [ "seo", "schema.org", "json-ld", "structured-data" ],
-    "Title": "Schema.Map"
+    "Title": "Schema.Map",
+    "Screenshots": [
+      {
+        "ImageUrl": "https://raw.githubusercontent.com/GwylArr/Schema.Map/main/docs/screenshots/content-node-mapping.png",
+        "Caption": "Mapping JSON-LD properties on a content node"
+      },
+      {
+        "ImageUrl": "https://raw.githubusercontent.com/GwylArr/Schema.Map/main/docs/screenshots/json-ld-preview.png",
+        "Caption": "JSON-LD output preview with validation"
+      },
+      {
+        "ImageUrl": "https://raw.githubusercontent.com/GwylArr/Schema.Map/main/docs/screenshots/section-defaults.png",
+        "Caption": "Schema.Map section defaults for a content type"
+      }
+    ]
   }

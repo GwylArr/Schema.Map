@@ -30,9 +30,19 @@ That's it. The tag renders a `<script type="application/ld+json">` block populat
 
 Mappings are configured per content node in the Umbraco backoffice: choose a schema type, then map each JSON-LD term to an existing property alias.
 
+### Backoffice access
+
+Schema.Map adds a dedicated **Schema.Map** section to the backoffice. A user group must be granted access to it under **Users → User Groups → Sections** before its members can see or open the section — without that permission, the section won't appear in the navigation.
+
 ## Supported schema types
 
 Article · BlogPosting · WebPage · WebSite · NewsArticle · Product · LocalBusiness · Event · FAQPage · Recipe · Review · VideoObject · Person · Organization
+
+## Screenshots
+
+<img alt="JSON-LD mapping on a content node" src="https://raw.githubusercontent.com/GwylArr/Schema.Map/main/docs/screenshots/content-node-mapping.png" width="600">
+<img alt="JSON-LD preview with validation" src="https://raw.githubusercontent.com/GwylArr/Schema.Map/main/docs/screenshots/json-ld-preview.png" width="600">
+<img alt="Schema.Map section defaults" src="https://raw.githubusercontent.com/GwylArr/Schema.Map/main/docs/screenshots/section-defaults.png" width="600">
 
 ## Source & contributing
 
